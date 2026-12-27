@@ -30,7 +30,9 @@ for (const name of names) {
   else if (!/^"[^"\\]*"$/.test(description) && /: |:$| #|^[-?:,[\]{}#&*!|>'"%@`]/.test(description)) {
     fail('description is not a plain YAML value; wrap it in double quotes');
   }
-  if (text.match(block)?.length !== 1) fail('must contain one <!-- shared:gardening --> ... <!-- /shared --> block');
+  // garden hands work to the others instead of building, so it has rules of its own.
+  if (name === 'garden') { if (text.includes('<!-- shared:')) fail('must not carry the shared section, which makes it build by itself'); }
+  else if (text.match(block)?.length !== 1) fail('must contain one <!-- shared:gardening --> ... <!-- /shared --> block');
   else if (!text.includes(shared)) {
     if (process.argv.includes('--write')) writeFileSync(file, text.replace(block, () => shared));
     else fail('shared text differs; edit shared/gardening.md, then run: node scripts/validate.mjs --write');

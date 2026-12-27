@@ -2,13 +2,13 @@
 
 Fifteen agent skills that improve a repository on their own. Each is a complete assignment: type its name and the agent finds what matters, changes it, proves it, and keeps going, with no further instructions. Anything you add narrows or redirects it.
 
-- Don't know what the repository needs? Run `/garden`. It looks in every direction and works on whatever limits the repository most.
+- Don't know what the repository needs? Run `/garden`. It leads: for hours, unattended, it assesses the whole repository, hands the most valuable change to one of the other skills, judges the result, and reassesses.
 - Know the direction? Run that skill, such as `/performance` or `/secure`.
 - Have a concrete task? Just ask. `engineer` covers everyday coding.
 
 | Skill | Built-in goal |
 |---|---|
-| garden | Find what most limits this repository in any direction, fix it, repeat |
+| garden | The lead: find what most limits the repository, hand it to a skill below, judge the result, repeat |
 | engineer | Everyday requested work: write, change, debug, test, review. Alone: finish what is unfinished |
 | bug-hunt | Find the bugs nobody has reported, make each kind impossible |
 | simplify | Delete half the codebase without breaking anything |
@@ -26,7 +26,7 @@ Fifteen agent skills that improve a repository on their own. Each is a complete 
 
 The goals are deliberately extreme. They stretch the search for a better structure; they are not acceptance numbers. The agent decides by itself on safe, reversible work and leaves breaking changes, irreversible data operations, new product directions, spending, and publishing to you. Changing nothing is an allowed result. Asking a question instead (`/harden could this lose jobs?`) gets an answer and leaves the files alone; a specific request is done and nothing beyond it.
 
-A full run on its own can take 10 to 20 minutes with a strong model, because it tests its result and has it attacked.
+`garden` is meant to run for hours, for example overnight. A full run of any other skill can take 10 to 20 minutes with a strong model, because it tests its result and has it attacked.
 
 ## Install
 
@@ -50,7 +50,7 @@ Without the plugin, `simplify` and `verify` replace Claude Code's built-in skill
 
 ## Change a skill
 
-Each skill is one `skills/<name>/SKILL.md` that depends on nothing else. The section they share lives in `shared/gardening.md`. Edit it there, then copy it into every skill:
+Each skill is one `skills/<name>/SKILL.md` that works alone. `garden` uses the others when they are installed and their goals when they are not. The section the others share lives in `shared/gardening.md`. Edit it there, then copy it into them:
 
 ```bash
 node scripts/validate.mjs --write
