@@ -6,5 +6,6 @@
     "name": "n0ctx",
     "url": "https://github.com/n0ctx"
   },
-  "repository": "https://github.com/n0ctx/code-garden"
+  "repository": "https://github.com/n0ctx/code-garden",
+  "license": "MIT"
 }

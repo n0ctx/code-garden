@@ -61,3 +61,7 @@ Run `node scripts/validate.mjs` before committing. It checks the frontmatter, th
 ## Related
 
 [n0ctx/skills](https://github.com/n0ctx/skills) holds independent skills. Two are close to this set: `guard-ratchet` installs a complete, tamper-resistant quality gate, while `constrain` turns particular mistakes into the smallest check with the tools already there. `dag-engineering` plans and tracks a large known piece of work, while `garden` decides what is worth doing.
+
+## License
+
+[MIT](LICENSE)
