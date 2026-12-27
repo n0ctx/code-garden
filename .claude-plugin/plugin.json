@@ -1,0 +1,10 @@
+{
+  "name": "code-garden",
+  "version": "1.0.0",
+  "description": "Self-contained missions that improve a repository on their own: invoke one by name and it finds, makes, and proves the improvement",
+  "author": {
+    "name": "n0ctx",
+    "url": "https://github.com/n0ctx"
+  },
+  "repository": "https://github.com/n0ctx/code-garden"
+}

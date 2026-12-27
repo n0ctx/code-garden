@@ -1,0 +1,15 @@
+{
+  "name": "code-garden",
+  "owner": {
+    "name": "n0ctx",
+    "url": "https://github.com/n0ctx"
+  },
+  "description": "Self-contained missions that improve a repository on their own",
+  "plugins": [
+    {
+      "name": "code-garden",
+      "source": "./",
+      "description": "Self-contained missions that improve a repository on their own: invoke one by name and it finds, makes, and proves the improvement"
+    }
+  ]
+}
