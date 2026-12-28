@@ -1,0 +1,11 @@
+{
+  "name": "code-garden",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "bin": { "code-garden": "cli.mjs" },
+  "files": ["cli.mjs", "runtime", "skills"],
+  "scripts": { "test": "node scripts/validate.mjs && node --test" }
+}

@@ -42,7 +42,32 @@ Each mission defines its own success test. For example, reducing 100,000 lines t
 
 Expect a verdict with evidence: **Achieved** (passed), **Exhausted** (short, with demonstrated limits), **Partial** (interrupted by the user or a binding limit, with a next experiment), or **Blocked** (a named prerequisite prevents all further work). While a material gap can be addressed safely, the agent continues. A separate review challenges coverage and the decision to stop. Runs can take hours; the working log keeps unfinished areas visible. The agent leaves breaking changes, irreversible data operations, dropping support, new directions, spending and publishing for approval.
 
-## Install
+## Install with automatic continuation (optional)
+
+With Node 22+ run one command from a trusted checkout (`node cli.mjs install`) or use the GitHub package:
+
+```sh
+npx --yes github:n0ctx/code-garden install
+npx --yes github:n0ctx/code-garden doctor
+npx --yes github:n0ctx/code-garden update
+npx --yes github:n0ctx/code-garden uninstall
+```
+
+`install` looks for CLI names on PATH or existing configuration directories (including dormant installations). Append host names to limit discovery, e.g. `install pi claude`. `update` defaults to previously selected hosts. `doctor` checks those hosts or previews discovery before the first install. Restart affected hosts, review permissions and approve the new Codex commands in `/hooks`. `doctor` compares files and registrations, not live execution. Uninstall removes the managed integrations for all hosts, preserving edited skills and private mission history. Back up your settings first. The installer preflights conflicts and accepts strict JSON, not JSONC. If a skills manager owns a different copy, update it first. Matching external skills are left under its control.
+
+| Host | Integration | Limitations |
+|---|---|---|
+| `pi` | `agent_before_settle` extension (Pi 1.11) | Hidden reminder; try `node evals/pi-runtime.mjs` locally |
+| `claude`, `codex` | command hooks for prompt, shell result and Stop | Host trust, tool matchers and continuation limits apply |
+| `antigravity` | native `run_command` and Stop hooks | Only normal, fully idle `NO_TOOL_CALL` exits |
+| `deepseek` | DSH home patch and bundled Claude hook bridge | Tested with 0.4.0-rc.1 headless. Requires a YAML patch list and the Claude bridge; if not found beside `dsh`, point `DSH_CLAUDE_BRIDGE` to its installed `lib/index.js` |
+| `opencode` | v1 server plugin, normal idle → same-session prompt | Tested with 1.19.6 `serve`. Visible follow-up, not a veto. One-shot `opencode run` exits too early |
+
+A top-level open mission runs a short start command from the skill. Its shell receipt binds a private JSON ledger to that session. No receipt means no continuation: ordinary chat, scoped fixes and delegated work need no special mode. The agent must use the documented command and be allowed to edit the ledger. The stop check looks for coverage, a challenge and evidence, not just a verdict word. It cannot assess the truth of a measurement. It returns counts and a ledger path, never copies untrusted ledger prose into a prompt. Two consecutive retries without new recorded results, 12 total retries, or 24 hours without a checkpoint release the guard; these brakes are not success verdicts. A user stop always takes priority. Hosts can display intermediate answers before hooks run.
+
+If a sandbox cannot write outside the repository, grant only the ledger directory when starting the host (e.g. `codex --add-dir "$HOME/.code-garden/missions"`), not the executable directory. The runtime and ledgers live under `~/.code-garden/`; remove retained `missions/` yourself when no longer needed. No service or API key is required. Additional turns consume your usual model quota. Skills-only installs never silently change host settings or enable hooks; a fresh session may be required after opting in.
+
+## Install skills only
 
 For Claude Code, Codex, Cursor, and other agents, with the [skills CLI](https://github.com/vercel-labs/skills):
 
