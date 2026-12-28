@@ -26,7 +26,7 @@ Fifteen agent skills that improve a repository on their own. Each is a complete 
 
 The goals are deliberately extreme. They stretch the search for a better structure; they are not acceptance numbers. The agent decides by itself on safe, reversible work and leaves breaking changes, irreversible data operations, new product directions, spending, and publishing to you. Changing nothing is an allowed result. Asking a question instead (`/harden could this lose jobs?`) gets an answer and leaves the files alone; a specific request is done and nothing beyond it.
 
-`garden` is meant to run for hours, for example overnight. A full run of any other skill can take 10 to 20 minutes with a strong model, because it tests its result and has it attacked.
+Run a specialist by name alone and it compares opportunities across the repository, tests the strongest ideas, then reassesses after each change. Before stopping, it asks a fresh agent to look for a bigger missed opportunity, or repeats the search from another angle if working alone. This can take hours. For a bounded task, say what to change: `/simplify remove the duplicate CSV reader`.
 
 ## Install
 
