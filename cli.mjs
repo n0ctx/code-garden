@@ -70,7 +70,16 @@ function executable(bin) {
   return (process.env.PATH ?? '').split(delimiter).filter(d => d && resolve(d) === d)
     .flatMap(d => suffixes.map(s => join(d, bin + s))).find(existsSync);
 }
-function detected([dir, bin]) { return existsSync(dir) || !!executable(bin); }
+function detected([dir, bin]) {
+  // DSH leaves ~/.dsh behind even after a single ephemeral headless run.
+  // Only opt in automatically if its bridge can actually be loaded.
+  if (bin === 'dsh') {
+    if (!existsSync(dir) && !executable(bin) && !process.env.DSH_CLAUDE_BRIDGE) return false;
+    try { bridge(); return true; }
+    catch { console.warn('Skipped DSH: no installed Claude hook bridge. Use install deepseek for details.'); return false; }
+  }
+  return existsSync(dir) || !!executable(bin);
+}
 function bridge() {
   const bin = executable('dsh');
   const paths = [process.env.DSH_CLAUDE_BRIDGE, bin && realpathSync(bin), join(hosts.deepseek[0], 'package.json')];
@@ -185,8 +194,14 @@ function plan() {
     return;
   }
   const installed = Object.keys(state.hosts);
-  const names = selected.length ? selected : action === 'update' || (checking && installed.length) ? installed :
-    Object.keys(hosts).filter(n => detected(hosts[n]) || state.hosts[n]);
+  const candidates = action === 'update' || (checking && installed.length) ? installed :
+    Object.keys(hosts).filter(n => state.hosts[n] || detected(hosts[n]));
+  const names = selected.length ? selected : candidates.filter(n => {
+    if (n !== 'deepseek' || !state.hosts[n] || detected(hosts[n])) return true;
+    console.warn('Previously registered DSH is unavailable; leaving its registration untouched.');
+    if (checking) process.exitCode = 1;
+    return false;
+  });
   if (!names.length) throw Error('No harness detected. Specify a host name.');
   for (const f of ['core', 'hook', 'start', 'opencode', 'pi']) own(join(root, `${f}.mjs`), read(join(src, `runtime/${f}.mjs`)));
   for (const name of names) {
@@ -208,7 +223,7 @@ try {
   plan();
   if (checking) {
     for (const p of changes.keys()) console.error('Missing or outdated:', p);
-    if (changes.size) process.exitCode = 1;
+    if (changes.size || process.exitCode) process.exitCode = 1;
     else console.log('Files and registrations match. This does not verify host permissions or live sessions.');
   } else {
     const done = [];

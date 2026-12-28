@@ -61,6 +61,31 @@ test('update respects opt-in and recovers interrupted initial registration', t =
   cli('uninstall');
   assert(!existsSync(path('.claude/settings.json')));
 });
+test('a leftover .dsh directory cannot break automatic installation for other hosts', t => {
+  const { home, path, put } = sandbox(t);
+  put('.dsh/profiles/headless/package.json', {});
+  put('.claude/settings.json', {});
+  const r = spawnSync(process.execPath, ['cli.mjs', 'install'], { encoding: 'utf8',
+    env: { HOME: home, USERPROFILE: home, PATH: home, SystemRoot: process.env.SystemRoot } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /Skipped DSH/);
+  assert.ok(existsSync(path('.claude/skills/garden/SKILL.md')));
+  assert(!existsSync(path('.dsh/cordis.patch.yml')));
+});
+test('missing previously registered DSH does not block repairs elsewhere', t => {
+  const { home, path, cli } = sandbox(t);
+  cli('install', 'claude', 'deepseek');
+  rmSync(path('.claude/skills/garden/SKILL.md'));
+  for (const action of ['update', 'doctor']) {
+    const r = spawnSync(process.execPath, ['cli.mjs', action], { encoding: 'utf8',
+      env: { HOME: home, USERPROFILE: home, PATH: home, SystemRoot: process.env.SystemRoot } });
+    assert.equal(r.status, action === 'update' ? 0 : 1, r.stderr);
+    assert.match(r.stderr, /Previously registered DSH/);
+    assert.ok(existsSync(path('.claude/skills/garden/SKILL.md')));
+  }
+  cli('uninstall');
+  assert(!existsSync(path('.dsh/cordis.patch.yml')));
+});
 test('preflight leaves existing installation untouched on conflict', t => {
   const { put, path, run } = sandbox(t);
   put('.codex/skills/garden/SKILL.md', 'mine');
