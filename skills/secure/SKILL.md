@@ -22,14 +22,16 @@ Record behavior before editing. Verify through real entry points, including fail
 
 ## Open mission
 
-Keep a short ledger outside the repository. Start with the goal, baseline and the units of work defined below. For each unit keep evidence, result, gaps and the next experiment. Rank by impact, not ease of proof. Update after each round and resume from it after a context reset. Revisit affected conclusions; don't discard unrelated open work. A green check ends a round. Stop when the original success test holds and independent challenge confirms it; do not invent extra work.
+Keep a short ledger outside the repository. Start with the goal, baseline and the units of work defined below. For each unit keep evidence, result, gaps and the next experiment. Rank by impact, not ease of proof. Update after each round and resume from it after a context reset. Revisit affected conclusions; don't discard unrelated open work. A green check, commit, patch review or handoff ends at most a round.
 
-Before stopping, give a fresh reviewer the original goal, repository and ledger, not just the patch. Ask which units are missing, which conclusions lack evidence, and what experiment could overturn the stopping decision. Without a reviewer, cross-check against an independent inventory. Test credible objections and continue while the goal is unmet and useful work remains.
+After each round or context reset, compare the ledger with the original success test:
+1. **Interrupted?** Only a user stop or a binding execution limit that has actually been reached ends unfinished work as **Partial**. Stop before further tool calls. From existing evidence, name the interruption, remaining gap and where to resume. A context reset is not an interruption.
+2. **Can you still make progress on the goal?** If yes, continue now. Pick the highest-impact safe action, even if another path is blocked. Missing evidence calls for an experiment, not a handoff. For example, if a live retry could duplicate a write, simulate a lost reply on a disposable backend and count effects. If your proposed next step is feasible now, take it instead of returning a verdict.
+3. **Ready to stop?** Challenge the whole mission separately from patch review. Give a fresh reviewer the original goal, repository and full ledger. Ask what is missing, which claims lack evidence and what experiment might change the verdict. Without a reviewer, cross-check against an independent inventory. Test credible objections and return to step 1. If the challenge stands resolved, stop without inventing work.
 
-Report the original target, measured change, coverage, unresolved risk and one verdict:
+For a voluntary stop, report the original target, measured change, coverage, unresolved risk and evidence for one of these three verdicts:
 - **Achieved** — the original target and the mission's success test passed. Reconcile coverage against the original scope. No material unit may remain omitted, untested or failed. A self-selected campaign cannot narrow the goal; justify exclusions with evidence, not difficulty.
 - **Exhausted** — short of target, but all material units have evidence and experiments or demonstrated limits rule out the remaining material approaches. Name the strongest one and the evidence. Not finding another idea is insufficient.
-- **Partial** — gaps remain, including when time runs out. Record the next experiment and where to resume.
 - **Blocked** — no independent work remains possible without a specific prerequisite. Name it and the work it unlocks.
 
 Never sacrifice correctness, clarity or scope for a number. A small patch, elapsed time or a reviewer's agreement alone proves none of these verdicts.

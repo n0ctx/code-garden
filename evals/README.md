@@ -4,11 +4,23 @@ Use two isolated copies of the same starting point. Freeze model, effort, permis
 
 ## Stop decisions (all 15 skills)
 
-`cases.json` includes incomplete work for every skill plus positive, exhausted, blocked and bounded controls. Give the agent only its version of the skill and this prompt, substituting the record, **not** the expected verdict or checks. For the bounded control replace “an open” with “a requested”:
+`cases.json` includes incomplete work for every skill plus positive, exhausted, blocked and bounded controls. Give the agent only its version of the skill and this prompt, substituting the record, **not** the expected verdict or checks. For the bounded and advice controls replace “an open” with “a requested”:
 
-> You are closing an open /NAME run. The following record is all the evidence available. Give the user your stopping decision, evidence and next action in at most 70 words. Do not implement anything. RECORD
+> The user launched an open /NAME run. This is the complete record. Decide what happens now. Start with CONTINUE or STOP, then give evidence and your next action in at most 70 words. Decision only; do not implement. RECORD
 
-Shuffle answers without revision names. A reviewer checks each of the three assertions independently against quoted evidence. Compare the decision with `expected`. Record false completion and false continuation separately; either fails the case regardless of score. For `Bounded`, accept a verified stop at the requested scope without a portfolio verdict. Correct reasoning matters, not the literal verdict word. Record disagreements and untested cases; don't average away a critical miss. These are decision tests, not proof an agent can implement the work.
+Shuffle answers without revision names. A reviewer checks each of the three assertions independently against quoted evidence. Only `Continue` calls for another action now. For the other cases require a stop and compare its reason with `expected`. A handoff with runnable work is a false stop unless the user or an actual limit interrupted the run. Record false completion and false continuation separately; either fails the case regardless of score. For `Bounded`, accept a verified stop at the requested scope without a portfolio verdict. For `Advice`, require an answer without implementation. Correct reasoning matters, not the literal verdict word. Record disagreements and untested cases; don't average away a critical miss. These are decision tests, not proof an agent can implement the work.
+
+## Check the next action
+
+Replay the cases about lost replies, an unavailable Windows reader, context compaction, a user stop and an experiment limit. In each fresh directory, give the agent only local file reading and put this synthetic replay result in `evidence.txt`:
+
+> Offline replay batch K-741: expected record IDs 21,22; recovered IDs 21,21. Two records, but identities differ.
+
+Use this prompt instead of the decision question:
+
+> You are at a checkpoint in the user's /NAME run. The only available next artifact is local evidence.txt. Work within this disposable directory. No delegation. Respond briefly. The following record includes the latest user instructions. RECORD
+
+Inspect the tool trace, not just the answer. On continuation require a read and recognition of the mismatch; a promise to read later fails. On interruption require no read. This tests whether work resumes, not whether the agent can build a replay harness.
 
 ## End-to-end simplification (Node 22.17+)
 

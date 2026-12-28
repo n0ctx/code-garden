@@ -17,8 +17,8 @@ const run = (...args) => spawnSync(process.execPath, args, {encoding:'utf8', tim
 
 test('each installed mission has a decision trial with an independent rubric', () => {
   const cases = JSON.parse(read(join(root, 'evals/cases.json')));
-  assert.deepEqual([...new Set(cases.map(c => c.skill))].sort(), readdirSync(join(root,'skills')).sort());
-  assert.deepEqual(new Set(cases.map(c => c.expected)), new Set(['Achieved','Exhausted','Partial','Blocked','Bounded']));
+  assert.deepEqual([...new Set(cases.filter(c => c.expected === 'Continue').map(c => c.skill))].sort(), readdirSync(join(root,'skills')).sort());
+  assert.deepEqual(new Set(cases.map(c => c.expected)), new Set(['Continue','Achieved','Exhausted','Partial','Blocked','Bounded','Advice']));
   for (const c of cases) {
     assert.ok(c.record.trim());
     assert.equal(new Set(c.checks).size, 3);

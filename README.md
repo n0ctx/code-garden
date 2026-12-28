@@ -40,7 +40,7 @@ Open missions use five different ways of working:
 
 Each mission defines its own success test. For example, reducing 100,000 lines to 99,900 is progress, not success on a half-size target. A reviewer running out of ideas does not prove the remaining code necessary. Never delete behavior, compress formatting or weaken tests to hit a number.
 
-Expect a verdict with evidence: **Achieved** (passed), **Exhausted** (short, with demonstrated limits), **Partial** (work remains, with a next experiment), or **Blocked** (a named prerequisite prevents all further work). A separate review challenges coverage and the decision to stop. Runs can take hours; the working log keeps unfinished areas visible. The agent leaves breaking changes, irreversible data operations, dropping support, new directions, spending and publishing for approval.
+Expect a verdict with evidence: **Achieved** (passed), **Exhausted** (short, with demonstrated limits), **Partial** (interrupted by the user or a binding limit, with a next experiment), or **Blocked** (a named prerequisite prevents all further work). While a material gap can be addressed safely, the agent continues. A separate review challenges coverage and the decision to stop. Runs can take hours; the working log keeps unfinished areas visible. The agent leaves breaking changes, irreversible data operations, dropping support, new directions, spending and publishing for approval.
 
 ## Install
 
