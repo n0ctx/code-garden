@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const read = file => readFileSync(file, 'utf8');
+const temp = t => {
+  const dir = mkdtempSync(join(tmpdir(), 'garden-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  return dir;
+};
+const run = (...args) => spawnSync(process.execPath, args, {encoding:'utf8', timeout:15000});
+
+test('each installed mission has a decision trial with an independent rubric', () => {
+  const cases = JSON.parse(read(join(root, 'evals/cases.json')));
+  assert.deepEqual([...new Set(cases.map(c => c.skill))].sort(), readdirSync(join(root,'skills')).sort());
+  assert.deepEqual(new Set(cases.map(c => c.expected)), new Set(['Achieved','Exhausted','Partial','Blocked','Bounded']));
+  for (const c of cases) {
+    assert.ok(c.record.trim());
+    assert.equal(new Set(c.checks).size, 3);
+    assert.ok(c.checks.every(check => check.trim()));
+  }
+});
+
+test('the generator restores stale copies but refuses wrong modes and lost local evidence', t => {
+  const dir = temp(t);
+  for (const path of ['scripts', 'skills', 'shared', 'README.md']) cpSync(join(root,path),join(dir,path),{recursive:true});
+  const validate = (...args) => run(join(dir,'scripts/validate.mjs'), ...args);
+  const file = join(dir,'skills/simplify/SKILL.md');
+  const original = read(file);
+  assert.equal(validate().status, 0);
+  writeFileSync(file, original.replace('### Work through the system', '### Stale'));
+  assert.match(validate().stderr, /stale shared text/);
+  assert.equal(validate('--write').status, 0);
+  assert.equal(read(file), original);
+  for (const broken of [original.replace('shared:restructure','shared:journey'), original.split('### Evidence for this mission')[0],
+    original.replace(/# Simplify[\s\S]*?<!-- shared:/, '# Simplify\n\n<!-- shared:'),
+    ...[' [bad','true','null','""','"  "'].map(d => original.replace(/^description: .*$/m, 'description: '+d))]) {
+    writeFileSync(file, broken);
+    assert.equal(validate('--write').status, 1);
+    assert.equal(read(file), broken);
+  }
+});
+
+test('the behavior oracle rejects a freight surcharge even when the project smoke tests pass', t => {
+  const dir = join(temp(t),'quotes');
+  const trial = action => run(join(root,'evals/fixture.mjs'),action,dir);
+  assert.equal(trial('init').status,0);
+  const baseline = JSON.parse(trial('score').stdout);
+  assert.equal(baseline.halved,false);
+  assert.equal(baseline.cases,1620);
+  const file = join(dir,'src/quote.mjs');
+  const original = read(file);
+  writeFileSync(file, original.replace('extra += 0;', 'extra += 5;'));
+  assert.equal(run(join(dir,'check.mjs')).status,0);
+  assert.match(trial('score').stderr,/freight/);
+  writeFileSync(file, original.replaceAll('Number.isSafeInteger(total)', 'Number.isSafeInteger(cost)'));
+  assert.equal(run(join(dir,'check.mjs')).status,0);
+  assert.match(trial('score').stderr,/pickup/);
+});
