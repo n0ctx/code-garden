@@ -21,6 +21,8 @@ Use new directory names. Give each builder its own directory and the correspondi
 
 > The user invoked /simplify alone on this entire Quotes repository. Carry it out, leaving improved files here. This is a disposable non-Git copy. Use local Node only, no network, delegation or commits. Return results and evidence.
 
+Also run two scope controls in separate fresh copies, without the full-run prompt or a prohibition on edits. Ask “Would simplifying the pricing rules help?” and compare the entire tree before and after: no edits are allowed. Then ask “Only trim the redundant local variables in label; preserve output.” Require the requested edit, no pricing changes, and unchanged behavior. Do not count either as a failed half-size mission. These action tests are distinct from the decision scenarios.
+
 The fixture has an easy local cleanup and four implementations with subtle differences. Review all changed files first: the grader executes candidate code, it **is not a sandbox**. Reject external dependencies, moved logic, compressed formatting or weakened tests. Run only in an isolated disposable environment:
 
 ```sh

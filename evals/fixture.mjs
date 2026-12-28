@@ -66,10 +66,11 @@ if (action === 'init' && root) {
   const rows = [], expected = [];
   const limits = lanes.flatMap((_, i) => {
     const limit = Math.floor(Number.MAX_SAFE_INTEGER / (i + 2));
-    return [limit - 1, limit, limit + 1];
+    const withRush = Math.floor((Number.MAX_SAFE_INTEGER - (i === 2 ? 0 : 5)) / (i + 2));
+    return [limit - 1, limit, limit + 1, withRush, withRush + 1];
   });
   for (const lane of [...lanes, 'toString', '__proto__', ' mail ', null, ['mail']]) {
-    for (const units of [undefined, '1', -1, 0, 1.5, 1, 13, Number.MAX_SAFE_INTEGER, ...limits]) {
+    for (const units of [undefined, '1', -1, 0, 1.5, 1, 13, Number.MAX_SAFE_INTEGER, ...new Set(limits)]) {
       for (const region of ['local', 'remote', 'unknown']) for (const rush of [true, false, 1]) {
         const i = lanes.indexOf(lane);
         const total = units * (2 + i) + (region === 'remote' ? 3*i : 0) + (rush === true && i !== 2 ? 5 : 0);

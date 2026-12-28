@@ -52,13 +52,16 @@ test('the behavior oracle rejects a freight surcharge even when the project smok
   assert.equal(trial('init').status,0);
   const baseline = JSON.parse(trial('score').stdout);
   assert.equal(baseline.halved,false);
-  assert.equal(baseline.cases,1620);
+  assert.ok(baseline.cases >= 1620);
   const file = join(dir,'src/quote.mjs');
   const original = read(file);
   writeFileSync(file, original.replace('extra += 0;', 'extra += 5;'));
   assert.equal(run(join(dir,'check.mjs')).status,0);
   assert.match(trial('score').stderr,/freight/);
   writeFileSync(file, original.replaceAll('Number.isSafeInteger(total)', 'Number.isSafeInteger(cost)'));
+  assert.equal(run(join(dir,'check.mjs')).status,0);
+  assert.match(trial('score').stderr,/pickup/);
+  writeFileSync(file, original.replaceAll('!Number.isSafeInteger(total)', 'total >= Number.MAX_SAFE_INTEGER'));
   assert.equal(run(join(dir,'check.mjs')).status,0);
   assert.match(trial('score').stderr,/pickup/);
 });
