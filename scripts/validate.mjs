@@ -1,44 +1,62 @@
 #!/usr/bin/env node
-// Checks every skills/<name>/SKILL.md: frontmatter name and description, one copy
-// of shared/gardening.md, and a row in README.md. The copy lets each skill work
-// when installed alone. --write renews the copies.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+// Specialists ship as standalone files. Refresh only marked text, never a local mission.
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
-const read = (file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
-const shared = `<!-- shared:gardening -->\n${read('shared/gardening.md').trim()}\n<!-- /shared -->`;
-const block = /<!-- shared:gardening -->\n[\s\S]*?<!-- \/shared -->/g;
+const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+const modes = {
+  restructure: ['simplify', 'architect'],
+  coverage: ['bug-hunt', 'secure', 'harden', 'compatibility', 'verify', 'constrain'],
+  experiment: ['performance', 'agentify'],
+  journey: ['polish', 'devex'],
+  delivery: ['engineer', 'evolve', 'garden'],
+};
+const expected = Object.values(modes).flat().sort();
+const dirs = readdirSync('skills', { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort();
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+if (!same(dirs, expected)) throw Error(`Expected ${expected}; found ${dirs}`);
 const readme = read('README.md');
-const names = readdirSync('skills', { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-let failed = false;
-
-for (const name of names) {
-  const file = `skills/${name}/SKILL.md`;
-  const fail = (message) => {
-    failed = true;
-    console.error(`✗ ${file}: ${message}`);
-  };
-  if (!existsSync(file)) {
-    fail('missing');
-    continue;
+const errors = [];
+const updates = new Map();
+const block = /<!-- shared:([\w-]+) -->\n[\s\S]*?<!-- \/shared -->/g;
+for (const [mode, names] of Object.entries(modes)) {
+  for (const name of names) {
+    const file = `skills/${name}/SKILL.md`;
+    const text = read(file);
+    const fail = message => errors.push(`${file}: ${message}`);
+    const [, id, description] = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(text) ?? [];
+    if (id !== name || !description?.trim()) fail(`expected name: ${name} and a one-line description`);
+    else if (!/^"[^"\\]+"$/.test(description) || !description.slice(1,-1).trim()) {
+      fail('expected a nonempty double-quoted description without escapes');
+    }
+    if (!readme.includes(`\n| ${name} |`)) fail('missing README table row');
+    const blocks = [...text.matchAll(block)];
+    if (!same(blocks.map(m => m[1]), ['gardening', mode]) ||
+        text.split('<!-- shared:').length !== 3 || text.split('<!-- /shared -->').length !== 3) {
+      fail(`expected exactly two shared blocks: gardening then ${mode}`);
+      continue;
+    }
+    const local = text.slice(0, blocks[0].index).replace(/^---\n[\s\S]*?\n---\n/, '').trim();
+    if (!/^# [^\n]+\n\n\S/.test(local)) fail('missing local mission guidance');
+    if (name === 'garden' && (!local.includes('## The siblings') ||
+        expected.some(s => s !== 'garden' && !local.includes(`\n| ${s} |`)))) fail('incomplete sibling table');
+    const mission = text.slice(blocks[1].index + blocks[1][0].length).trim();
+    if (!/^### Evidence for this mission\n\n\S/.test(mission)) fail('missing mission-specific evidence');
+    const renewed = text.replace(block, (_, key) => {
+      const body = read(`shared/${key}.md`).trim();
+      if (!body || body.includes('<!-- shared:') || body.includes('<!-- /shared -->')) fail(`invalid shared/${key}.md`);
+      return `<!-- shared:${key} -->\n${body}\n<!-- /shared -->`;
+    });
+    if (renewed !== text) updates.set(file, renewed);
   }
-  const text = read(file);
-  const [, id, description] = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(text) ?? [];
-  if (id !== name) fail(`must start with frontmatter "name: ${name}" and a one-line description`);
-  // Lenient readers show such a value; strict YAML parsers reject it or cut it short.
-  else if (!/^"[^"\\]*"$/.test(description) && /: |:$| #|^[-?:,[\]{}#&*!|>'"%@`]/.test(description)) {
-    fail('description is not a plain YAML value; wrap it in double quotes');
-  }
-  // garden hands work to the others instead of building, so it has rules of its own.
-  if (name === 'garden') { if (text.includes('<!-- shared:')) fail('must not carry the shared section, which makes it build by itself'); }
-  else if (text.match(block)?.length !== 1) fail('must contain one <!-- shared:gardening --> ... <!-- /shared --> block');
-  else if (!text.includes(shared)) {
-    if (process.argv.includes('--write')) writeFileSync(file, text.replace(block, () => shared));
-    else fail('shared text differs; edit shared/gardening.md, then run: node scripts/validate.mjs --write');
-  }
-  if (!readme.includes(`\n| ${name} |`)) fail('has no row in the README.md table');
 }
-
-if (failed) process.exit(1);
-console.log(`✓ ${names.length} skills valid`);
+if (!process.argv.includes('--write')) {
+  for (const file of updates.keys()) errors.push(`${file}: stale shared text; run node scripts/validate.mjs --write`);
+}
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exit(1);
+}
+for (const [file, text] of updates) writeFileSync(file, text);
+console.log(`✓ ${dirs.length} skills valid, ${Object.keys(modes).length} modes, ${updates.size} refreshed`);

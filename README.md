@@ -24,9 +24,23 @@ Fifteen agent skills that improve a repository on their own. Each is a complete 
 | evolve | Build what users could not go back from |
 | devex | Fresh clone to verified change in minutes |
 
-The goals are deliberately extreme. They stretch the search for a better structure; they are not acceptance numbers. The agent decides by itself on safe, reversible work and leaves breaking changes, irreversible data operations, new product directions, spending, and publishing to you. Changing nothing is an allowed result. Asking a question instead (`/harden could this lose jobs?`) gets an answer and leaves the files alone; a specific request is done and nothing beyond it.
+## What counts as finished
 
-Run a specialist by name alone and it compares opportunities across the repository, tests the strongest ideas, then reassesses after each change. Before stopping, it asks a fresh agent to look for a bigger missed opportunity, or repeats the search from another angle if working alone. This can take hours. For a bounded task, say what to change: `/simplify remove the duplicate CSV reader`.
+A question or review changes nothing. A specific request such as `/simplify remove the duplicate CSV reader` ends when that outcome is verified. A skill invoked alone runs across the repository. Adding a repository name or success target does not turn it into a one-fix task.
+
+Open missions use five different ways of working:
+
+| Mode | Skills | Evidence |
+|---|---|---|
+| Restructure | simplify, architect | Hard-case replacements, cumulative savings and costs in callers |
+| Coverage | bug-hunt, secure, harden, compatibility, verify, constrain | Inventory of reachable cases, results and gaps |
+| Experiment | performance, agentify | Controlled end-to-end comparisons and unseen cases |
+| Journey | polish, devex | First use, routine work and recovery without coaching |
+| Delivery | engineer, evolve, garden | Verified outcomes and remaining needs, carried across rounds |
+
+Each mission defines its own success test. For example, reducing 100,000 lines to 99,900 is progress, not success on a half-size target. A reviewer running out of ideas does not prove the remaining code necessary. Never delete behavior, compress formatting or weaken tests to hit a number.
+
+Expect a verdict with evidence: **Achieved** (passed), **Exhausted** (short, with demonstrated limits), **Partial** (work remains, with a next experiment), or **Blocked** (a named prerequisite prevents all further work). A separate review challenges coverage and the decision to stop. Runs can take hours; the working log keeps unfinished areas visible. The agent leaves breaking changes, irreversible data operations, dropping support, new directions, spending and publishing for approval.
 
 ## Install
 
@@ -50,13 +64,15 @@ Without the plugin, `simplify` and `verify` replace Claude Code's built-in skill
 
 ## Change a skill
 
-Each skill is one `skills/<name>/SKILL.md` that works alone. `garden` uses the others when they are installed and their goals when they are not. The section the others share lives in `shared/gardening.md`. Edit it there, then copy it into them:
+Each `skills/<name>/SKILL.md` works alone. Edit its professional guidance and final evidence section in place. Edit common safeguards in `shared/gardening.md` and the five methods in `shared/<mode>.md`. The mapping in `scripts/validate.mjs` determines which pair each skill carries. Garden still delegates; it applies the delivery method to the portfolio.
 
 ```bash
 node scripts/validate.mjs --write
+node scripts/validate.mjs
+node --test
 ```
 
-Run `node scripts/validate.mjs` before committing. It checks the frontmatter, the shared copies, and the table above. Raise `version` in `.claude-plugin/plugin.json` when plugin users should get the change.
+The validator checks packaging and shared text, not agent behavior. Run the [paired evaluations](evals/README.md) before judging a change. Raise `version` in `.claude-plugin/plugin.json` when plugin users should get the change.
 
 ## Related
 
