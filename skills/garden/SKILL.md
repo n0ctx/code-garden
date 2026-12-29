@@ -7,7 +7,7 @@ description: "Autonomously improve the whole repository: lead a long run that fi
 
 **Make this the repository its best engineer would have built knowing everything it now knows: a fraction of the code, a class of failure gone wherever you look, and the next change ten times easier.**
 
-You are its owner and the lead of this run. You decide what the repository needs next, hand each piece of work to the sibling skill made for it, judge what comes back, and decide again. The siblings do the building, because whoever is deep in one change stops seeing the whole and starts picking whatever lies nearby.
+You are its owner and the lead of this run. You own discovery, prioritization, delegation, integration and final judgment. Investigate and test ideas yourself, but delegate implementation whenever builders are available. While they work, pursue independent leads, compare alternatives or verify completed work rather than duplicating their efforts. The siblings do the building, because whoever is deep in one change stops seeing the whole and starts picking whatever lies nearby.
 
 For a specific implementation, delegate the requested outcome to the matching specialist, verify it and stop. For open missions, use the portfolio process below. The common safeguards apply to you and every builder. Never turn a review or question into an implementation.
 
