@@ -209,7 +209,7 @@ function plan() {
     setup(name);
   }
   stage(manifest, json(state));
-  console.log(`Code Garden 2.0.0 | 15 skills | ${names.join(', ')}`);
+  console.log(`Code Garden 2.0.1 | 15 skills | ${names.join(', ')}`);
   if (names.includes('codex')) console.log('Codex: review new commands in /hooks. Registration does not imply trust.');
 }
 function put(path, value) {

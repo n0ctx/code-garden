@@ -24,6 +24,8 @@ Fifteen agent skills that improve a repository on their own. Each is a complete 
 | evolve | Build what users could not go back from |
 | devex | Fresh clone to verified change in minutes |
 
+Four skills test how much the product makes a newcomer figure out. A fresh weak model gets a goal, not a walkthrough. Use `polish` for a person using the interface, `agentify` for an agent calling tools, `devex` for a junior contributor and `verify` for a tester checking a claim. Compare first attempts before and after, including unfamiliar tasks. A model can expose confusing choices; it cannot tell you how people feel.
+
 ## What counts as finished
 
 A question or review changes nothing. A specific request such as `/simplify remove the duplicate CSV reader` ends when that outcome is verified. A skill invoked alone runs across the repository. Adding a repository name or success target does not turn it into a one-fix task.
@@ -89,7 +91,7 @@ Without the plugin, `simplify` and `verify` replace Claude Code's built-in skill
 
 ## Change a skill
 
-Each `skills/<name>/SKILL.md` works alone. Edit its professional guidance and final evidence section in place. Edit common safeguards in `shared/gardening.md` and the five methods in `shared/<mode>.md`. The mapping in `scripts/validate.mjs` determines which pair each skill carries. Garden still delegates; it applies the delivery method to the portfolio.
+Each `skills/<name>/SKILL.md` works alone. Edit its professional guidance and final evidence section in place. Edit common safeguards in `shared/gardening.md` and the five methods in `shared/<mode>.md`. Edit the four newcomer trials’ common protocol in `shared/cold.md`. The mapping in `scripts/validate.mjs` determines which blocks each skill carries. Garden still delegates; it applies the delivery method to the portfolio.
 
 ```bash
 node scripts/validate.mjs --write

@@ -12,6 +12,7 @@ const modes = {
   journey: ['polish', 'devex'],
   delivery: ['engineer', 'evolve', 'garden'],
 };
+const cold = new Set(['agentify', 'polish', 'devex', 'verify']);
 const expected = Object.values(modes).flat().sort();
 const dirs = readdirSync('skills', { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort();
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -32,16 +33,17 @@ for (const [mode, names] of Object.entries(modes)) {
     }
     if (!readme.includes(`\n| ${name} |`)) fail('missing README table row');
     const blocks = [...text.matchAll(block)];
-    if (!same(blocks.map(m => m[1]), ['gardening', mode]) ||
-        text.split('<!-- shared:').length !== 3 || text.split('<!-- /shared -->').length !== 3) {
-      fail(`expected exactly two shared blocks: gardening then ${mode}`);
+    const keys = cold.has(name) ? ['cold', 'gardening', mode] : ['gardening', mode];
+    if (!same(blocks.map(m => m[1]), keys) ||
+        text.split('<!-- shared:').length !== keys.length + 1 || text.split('<!-- /shared -->').length !== keys.length + 1) {
+      fail(`expected shared blocks: ${keys.join(', ')}`);
       continue;
     }
     const local = text.slice(0, blocks[0].index).replace(/^---\n[\s\S]*?\n---\n/, '').trim();
     if (!/^# [^\n]+\n\n\S/.test(local)) fail('missing local mission guidance');
     if (name === 'garden' && (!local.includes('## The siblings') ||
         expected.some(s => s !== 'garden' && !local.includes(`\n| ${s} |`)))) fail('incomplete sibling table');
-    const mission = text.slice(blocks[1].index + blocks[1][0].length).trim();
+    const mission = text.slice(blocks.at(-1).index + blocks.at(-1)[0].length).trim();
     if (!/^### Evidence for this mission\n\n\S/.test(mission)) fail('missing mission-specific evidence');
     const renewed = text.replace(block, (_, key) => {
       const body = read(`shared/${key}.md`).trim();

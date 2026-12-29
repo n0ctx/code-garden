@@ -11,7 +11,17 @@ Use the product before you read its code. Do the main job for real, from first l
 
 Take the friction away instead of explaining it: remove the step, then choose the right default, then answer in the moment, and only then add words. A new setting is usually a decision you avoided. Fix the whole journey rather than the easiest messages in it, and keep to the product's own style and habits; this is not a redesign.
 
-Go through the same journeys again, and hand them to someone who has never seen the product. Show before and after as the user sees them.
+Test as a first-time user. Ask for the outcome (recover yesterday's draft), not the steps (open History). Allow only the interface a person would use, including their usual assistive tools. No source, hidden state or API shortcuts. Check the recovered content, not just the click. Show the before and after as users see them. Keep real newcomer trials separate; seek one when available. A model's detour is a lead to investigate, not evidence of how people feel or what catches their eye.
+
+<!-- shared:cold -->
+### Test without insider knowledge
+
+Before changing the product, run the role above in a fresh session of the weakest available model that can operate its tools. Give it only a realistic goal and the access that role normally has. Keep your plan, solution, grading criteria and previous attempts out of the session. Use disposable data. Never coach or quietly restart.
+
+Define success in advance. Check the actual result and unwanted side effects yourself, even when the tester reports success. Keep every attempt: report first-try wins over total trials per task, wrong turns, guesses, retries and where the tester gave up. Separate tool failures from confusing design. Remove the need to guess before adding instructions.
+
+Retest from reset state with fresh sessions, the same model, tools and budget. Include both original tasks and unseen variants reserved before tuning. If you cannot run a valid trial, do the closest safe walkthrough and label the gap. Neither a walkthrough nor a stronger model proves weak-model success.
+<!-- /shared -->
 
 <!-- shared:gardening -->
 ## Scope and safeguards

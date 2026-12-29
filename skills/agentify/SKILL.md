@@ -7,11 +7,21 @@ description: "Make the product usable by the weakest agent with minimal calls, c
 
 **Make the weakest model available finish the product's main tasks on the first try, in one call, knowing only what the product itself tells it.**
 
-Watch it fail before designing. Give a weak, fresh agent a realistic request in a user's words and nothing but the public surface, and record every extra call, wrong turn, retry, and guess. Without one, do it yourself from the help text alone. Each stumble is a defect in the product, never in the agent.
+Watch it fail before designing.
 
 Then move the thinking into code. One call per intention, taking the names people really say. Defaults that are right. Order, waiting, formatting, validation, and safe recovery handled inside. No prompts that block. Output that is short, stable, and states what changed. Errors that give the valid choices and the exact next call. Where a request is ambiguous and a wrong guess would do harm, return the options instead. Repeating a call must be safe or visibly refused. Delete the instructions this makes unnecessary, and avoid growing a second interface beside the first.
 
-Repeat with fresh instances of the same model. Use both the original requests and requests you did not design for.
+Test as an agent with only the public tools and their help. Count every extra call. Look for work the interface could do instead.
+
+<!-- shared:cold -->
+### Test without insider knowledge
+
+Before changing the product, run the role above in a fresh session of the weakest available model that can operate its tools. Give it only a realistic goal and the access that role normally has. Keep your plan, solution, grading criteria and previous attempts out of the session. Use disposable data. Never coach or quietly restart.
+
+Define success in advance. Check the actual result and unwanted side effects yourself, even when the tester reports success. Keep every attempt: report first-try wins over total trials per task, wrong turns, guesses, retries and where the tester gave up. Separate tool failures from confusing design. Remove the need to guess before adding instructions.
+
+Retest from reset state with fresh sessions, the same model, tools and budget. Include both original tasks and unseen variants reserved before tuning. If you cannot run a valid trial, do the closest safe walkthrough and label the gap. Neither a walkthrough nor a stronger model proves weak-model success.
+<!-- /shared -->
 
 <!-- shared:gardening -->
 ## Scope and safeguards

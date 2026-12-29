@@ -46,6 +46,27 @@ test('the generator restores stale copies but refuses wrong modes and lost local
   }
 });
 
+test('only the four newcomer trials require the standalone cold protocol', t => {
+  const dir = temp(t);
+  for (const path of ['scripts', 'skills', 'shared', 'README.md']) cpSync(join(root,path),join(dir,path),{recursive:true});
+  const validate = (...args) => run(join(dir,'scripts/validate.mjs'), ...args);
+  for (const name of readdirSync(join(dir,'skills'))) {
+    const file = join(dir,'skills',name,'SKILL.md');
+    const original = read(file);
+    const required = ['agentify','polish','devex','verify'].includes(name);
+    assert.equal(original.includes('<!-- shared:cold -->'), required, name);
+    if (!required) continue;
+    writeFileSync(file, original.replace(/<!-- shared:cold -->[\s\S]*?<!-- \/shared -->/, ''));
+    assert.equal(validate('--write').status, 1);
+    writeFileSync(file, original);
+  }
+  writeFileSync(join(dir,'shared/cold.md'), 'Replacement protocol');
+  assert.equal(validate().status, 1);
+  assert.equal(validate('--write').status, 0);
+  for (const name of ['agentify','polish','devex','verify'])
+    assert.match(read(join(dir,'skills',name,'SKILL.md')), /Replacement protocol/);
+});
+
 test('the behavior oracle rejects a freight surcharge even when the project smoke tests pass', t => {
   const dir = join(temp(t),'quotes');
   const trial = action => run(join(root,'evals/fixture.mjs'),action,dir);

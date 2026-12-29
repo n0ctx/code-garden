@@ -13,6 +13,18 @@ Build the missing senses. Launch the real product in isolation, drive it as a us
 
 Prove it by repeating the sabotage and watching each fault get caught. Delete checks that protect nothing.
 
+Test as a newcomer asked whether a specific promise holds. Give access to the checkout and normal project guidance, not the command or planted fault. Keep the expected results and planted change with the grader. Hide patches, identifying history, diffs and fault labels from the tester. If a clue leaks, discard the pair as evidence and rerun both trials: one fresh session on a clean snapshot, another on a faulty one. In each, check whether the tester finds the command and explains what passed or broke from its output. Compare both diagnoses with the grader’s records; a red exit alone is not enough.
+
+<!-- shared:cold -->
+### Test without insider knowledge
+
+Before changing the product, run the role above in a fresh session of the weakest available model that can operate its tools. Give it only a realistic goal and the access that role normally has. Keep your plan, solution, grading criteria and previous attempts out of the session. Use disposable data. Never coach or quietly restart.
+
+Define success in advance. Check the actual result and unwanted side effects yourself, even when the tester reports success. Keep every attempt: report first-try wins over total trials per task, wrong turns, guesses, retries and where the tester gave up. Separate tool failures from confusing design. Remove the need to guess before adding instructions.
+
+Retest from reset state with fresh sessions, the same model, tools and budget. Include both original tasks and unseen variants reserved before tuning. If you cannot run a valid trial, do the closest safe walkthrough and label the gap. Neither a walkthrough nor a stronger model proves weak-model success.
+<!-- /shared -->
+
 <!-- shared:gardening -->
 ## Scope and safeguards
 
