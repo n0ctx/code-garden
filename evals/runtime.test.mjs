@@ -128,13 +128,79 @@ for (const name of ['claude', 'deepseek', 'codex', 'antigravity']) test(`${name}
       assert.match(stop().reason, /checkpoint/);
     }
     m.challenge = 'rechecked inventory';
+    m.rounds.push('independent inventory replayed');
+    put(path, m);
+    const reason = stop().reason;
+    const ticket = reason.match(/Stop review ([a-f0-9-]{36})/)[1];
+    assert.match(reason, /fresh read-only reviewer/);
+    m.review = { ticket, method: 'reviewer', decision: verdict, scope: 'all journeys',
+      counterexample: 'omitted retries', evidence: 'replayed retry and success' };
+    if (verdict === 'Blocked') {
+      put(path, m);
+      assert.match(stop().reason, /prerequisite/);
+    }
+    if (verdict === 'Blocked') Object.assign(m.review, { prerequisite: 'credentials', noAlternative: 'offline cases covered' });
+    if (verdict === 'Exhausted') m.review.limit = 'all documented alternatives rejected by comparison';
     put(path, m);
     assert.equal(stop(), null);
   }
 });
 
+test('receipt collisions preserve prior files and roll back only this launch', t => {
+  const { cli, run, path, put, get, start } = sandbox(t);
+  cli('install', 'pi');
+  const id = '00000000-1111-2222-3333-444444444444';
+  const p = '.code-garden/missions/' + id + '.json';
+  for (const suffix of ['.mission.md', '']) {
+    put(p + suffix, 'existing');
+    run([path('.code-garden/start.mjs'), 'garden', id], undefined, 1);
+    assert.equal(get(p + suffix), 'existing');
+    rmSync(path(p + suffix));
+    assert(!existsSync(path(p)) && !existsSync(path(p + '.mission.md')));
+  }
+  assert.match(start(id), /code-garden:/);
+});
+
+test('a closed local project, relabeled gaps and a new permission claim require a scoped review', t => {
+  const { cli, hook, start, put, path, get } = sandbox(t);
+  cli('install', 'claude');
+  const send = (hook_event_name, extra) => hook('claude', { hook_event_name, session_id: 'review', ...extra });
+  const output = start();
+  send('PostToolUse', { tool_input: { command }, tool_response: { stdout: output } });
+  const p = '.code-garden/missions/' + output.split('\n')[0].split(':')[1] + '.json';
+  const mission = readFileSync(path(p + '.mission.md'), 'utf8');
+  assert.equal(mission, readFileSync('skills/garden/SKILL.md', 'utf8'));
+  const m = { ...get(p), goal: 'whole repository', initiative: 'one import', baseline: 'before',
+    challenge: 'patch review', evidence: 'local only', verdict: 'Achieved', rounds: ['tested'],
+    units: [{ name: 'import', result: 'passed', gap: 'secret text', next: '' }] };
+  const check = () => { put(p, m); return send('Stop'); };
+  assert.doesNotMatch(check().reason, /secret text/);
+  m.goal = m.initiative;
+  m.units[0].scope_limit = m.units[0].gap;
+  m.units[0].gap = '';
+  m.rounds.push('new replay');
+  const ticket = check().reason.match(/Stop review ([a-f0-9-]{36})/)[1];
+  assert.equal(get(p + '.history.json')[0].units[0].gap, 'secret text');
+  m.verdict = 'Blocked';
+  m.rounds.push('killed during import');
+  m.units[0].gap = 'startup recovery needs new code';
+  m.review = { ticket, method: 'inventory', decision: 'Blocked', noReviewer: 'no tools',
+    scope: 'import', counterexample: 'restart', evidence: 'reproduced' };
+  const reason = check().reason;
+  assert.doesNotMatch(reason, new RegExp(ticket));
+  assert.match(reason, /reconciliation/);
+  m.review.reconciliation = 'restart still outstanding';
+  m.review.prerequisite = 'external test environment';
+  m.review.noAlternative = 'all local paths exercised';
+  m.review.ticket = reason.match(/Stop review ([a-f0-9-]{36})/)[1];
+  assert.match(check().reason, /fresh evidence/);
+  assert.equal(readFileSync(path(p + '.mission.md'), 'utf8'), mission);
+  send('UserPromptSubmit', { prompt: 'stop' });
+  assert.equal(check(), null);
+});
+
 test('OpenCode: idle after cancellation never resumes; normal duplicate events submit once', async t => {
-  const { cli, home, path, start } = sandbox(t);
+  const { cli, home, path, start, put } = sandbox(t);
   cli('install', 'opencode');
   const prev = process.env.HOME;
   process.env.HOME = home;
@@ -155,4 +221,23 @@ test('OpenCode: idle after cancellation never resumes; normal duplicate events s
   await activate();
   await Promise.all([idle(), idle()]);
   assert.equal(sent.length, 1);
+  const prompt = sent[0].body.parts[0].text;
+  const p = '.code-garden/missions/' + prompt.match(/([a-f0-9-]{36})\.json/)[1] + '.json';
+  const follow = async (id, text) => {
+    await api['chat.message']({ sessionID: 's' }, { message: { id }, parts: [{ text }] });
+    last.info.parentID = id;
+    await idle();
+  };
+  const m = { skill: 'garden', goal: 'all', baseline: 'before', verdict: 'Achieved',
+    challenge: 'all paths', evidence: 'replay', rounds: ['one'],
+    units: [{ name: 'journey', result: 'done', gap: '', next: '' }] };
+  put(p, m);
+  await follow('follow1', prompt);
+  assert.equal(sent.length, 2);
+  const review = sent[1].body.parts[0].text;
+  const ticket = review.match(/Stop review ([a-f0-9-]{36})/)[1];
+  put(p, { ...m, review: { ticket, method: 'reviewer', decision: 'Achieved', scope: 'all',
+    counterexample: 'restart', evidence: 'replayed' } });
+  await follow('follow2', review);
+  assert.equal(sent.length, 2);
 });

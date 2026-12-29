@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -22,6 +22,15 @@ const server = createServer(async (req, res) => {
     writeFileSync(ledger, JSON.stringify({ skill: 'garden', goal: 'fixture', baseline: '0',
       units: [{ name: 'fixture', result: '1', gap: '', next: '' }], rounds: ['0 → 1'],
       challenge: 'replayed fixture', evidence: '1', verdict: 'Achieved' }));
+  }
+  if (requests.length === 4 && process.env.GARDEN_TEST_CLOSE) {
+    const prompt = JSON.stringify(messages.at(-1));
+    const ledger = prompt.match(/Reopen (.+?\.json) and compare/)[1];
+    const ticket = prompt.match(/Stop review ([a-f0-9-]{36})/)[1];
+    const m = JSON.parse(readFileSync(ledger, 'utf8'));
+    m.review = { ticket, method: 'inventory', noReviewer: 'fixture', decision: 'Achieved',
+      scope: 'fixture', counterexample: 'missing coverage', evidence: 'inventory reconciled' };
+    writeFileSync(ledger, JSON.stringify(m));
   }
   const delta = first ? { role: 'assistant', tool_calls: [{ index: 0, id: 'call_1', type: 'function',
     function: { name: 'bash', arguments: JSON.stringify({ command }) } }] } : { role: 'assistant', content: 'Round complete.' };
@@ -44,7 +53,7 @@ try {
   writeFileSync(join(dir, 'models.json'), JSON.stringify({ providers: { fixture: { baseUrl,
     api: 'openai-completions', apiKey: 'dummy', models: [{ id: 'fixture', name: 'fixture' }] } } }));
   await run('pi', ['--no-session', '--model', 'fixture/fixture', '-p', 'Run the fixture']);
-  assert.equal(requests.length, process.env.GARDEN_TEST_CLOSE ? 3 : 4, 'bounded reminders or evidence-backed close');
+  assert.equal(requests.length, 4, 'bounded reminders or evidence-backed close');
   assert.match(JSON.stringify(requests[2].at(-1)), /Code Garden checkpoint/);
   console.log(`Pi: ${requests.length - 2} reminders, then ${process.env.GARDEN_TEST_CLOSE ? 'evidence-backed stop' : 'no-progress brake'}.`);
 } finally {
