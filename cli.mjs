@@ -204,14 +204,12 @@ function plan() {
   });
   if (!names.length) throw Error('No harness detected. Specify a host name.');
   for (const f of ['core', 'hook', 'start', 'opencode', 'pi']) own(join(root, `${f}.mjs`), read(join(src, `runtime/${f}.mjs`)));
-  const contracts = Object.fromEntries(skills.map(skill => [skill, read(join(src, 'skills', skill, 'SKILL.md'))]));
-  own(join(root, 'contracts.json'), json(contracts));
   for (const name of names) {
     if (state.hosts[name] && state.hosts[name] !== hosts[name][0]) throw Error(`Changed ${name} directory. Uninstall first.`);
     setup(name);
   }
   stage(manifest, json(state));
-  console.log(`Code Garden 2.1.0 | 15 skills | ${names.join(', ')}`);
+  console.log(`Code Garden 2.1.1 | 15 skills | ${names.join(', ')}`);
   if (names.includes('codex')) console.log('Codex: review new commands in /hooks. Registration does not imply trust.');
 }
 function put(path, value) {
