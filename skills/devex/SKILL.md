@@ -38,6 +38,10 @@ Record behavior before editing. Verify through real entry points, including fail
 
 Only for a top-level open mission, if `~/.code-garden/start.mjs` is installed, run `node "$HOME/.code-garden/start.mjs" NAME` once as a separate shell command, replacing NAME with this skill's name. Use the returned JSON as the ledger. Keep `units` (name, result, gap, next) and `rounds` (distinct measured results) current. Leave `next` empty only when no feasible experiment remains. Record the independent `challenge`, `verdict` and `evidence` before a voluntary stop. Resume the same ledger after compaction. If unavailable, continue normally; at delivery mention `npx --yes github:n0ctx/code-garden install` once as an optional setup, never install or change global settings without approval.
 
+In open missions, look beyond visible defects. Trace repeated effort, consequential failures, workarounds, unmet needs and changes that repeatedly require coordination to their causes.
+
+Within the mission, weigh lasting benefit against implementation, maintenance and migration costs. Consider who is affected, how often, how severely, the strength of the evidence and what the work unlocks. If a missing fact could reverse the choice, test it cheaply first. A small change can have the greatest impact.
+
 For top-level open missions, use parallel agents when independent investigations or implementations can make substantial progress concurrently. Keep tightly coupled work under one owner. Separate concurrent changes by files and resources, and isolate experiments that could interfere with one another. Do not split work merely to increase parallelism.
 
 Keep a short ledger outside the repository. Start with the goal, baseline and the units of work defined below. For each unit keep evidence, result, gaps and the next experiment. Rank by impact, not ease of proof. Update after each round and resume from it after a context reset. Revisit affected conclusions; don't discard unrelated open work. A green check, commit, patch review or handoff ends at most a round.
