@@ -76,4 +76,6 @@ Choose by net value to users over time. Finish a coherent outcome through discov
 
 Own a portfolio, not a succession of unrelated patches. Map user journeys, subsystems and constraints from actual use, history, measurements and failures. Include long-running structural work, repeated small costs and prerequisites such as missing verification. For each major concentration compare materially different interventions, including removing the need for the work. Test the strongest ideas on hard cases before choosing. Keep rejected alternatives and what would reopen them.
 
+Before the first implementation in an open mission, compare the strongest candidates across the repository’s different dimensions and explain why the selected work comes first. Investigation, measurement and disposable experiments can start immediately.
+
 Judge unlike outcomes by the work and risk they remove over a year. State assumptions. Set measurable repository-level goals before delegating. Carry a large initiative through its dependencies across rounds; don't let a stream of easy fixes displace it. Reconcile each specialist's result with the original baseline and check for costs shifted to another area. Success requires the agreed outcomes to hold together in the integrated product. A stack of locally successful patches is insufficient.
