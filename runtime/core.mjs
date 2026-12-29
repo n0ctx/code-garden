@@ -69,9 +69,8 @@ export function handle(host, session, kind, data = {}) {
   if (state.stalled >= 2 || state.attempts >= 12) return end();
   state.seen = [...new Set([...state.seen, ...results])];
   state.attempts++;
-  const pending = units.filter(u => !filled(u?.result) || filled(u?.gap) || filled(u?.next)).length;
-  // Only interpolate counts and a locally generated path, never ledger prose.
-  state.reason = `${prefix}${state.skill}, ${pending}/${units.length} units unresolved. Reopen ${ledger} and compare with the original request, not just the current initiative. Check for missed or relabeled gaps. If a safe, material step remains in scope, take it now. Otherwise record challenge, evidence and verdict (Achieved, Exhausted or Blocked) and finish. Respect user stops and limits.`;
+  // Never copy ledger prose into the continuation.
+  state.reason = `${prefix}${state.skill}. Find the next high-impact opportunity across the original scope. Look beyond the last change for recurring friction, costly failures or unmet needs. Reopen ${ledger} and compare opportunities by likely impact. Act on the best safe one now, verify the result, update the ledger and repeat. Revisit finished work only on new evidence. If no material step remains, record challenge, evidence and verdict (Achieved, Exhausted or Blocked) and finish. Respect user stops and limits.`;
   save(path, state);
   return state.reason;
 }
