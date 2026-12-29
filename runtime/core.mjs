@@ -70,7 +70,7 @@ export function handle(host, session, kind, data = {}) {
   state.seen = [...new Set([...state.seen, ...results])];
   state.attempts++;
   // Never copy ledger prose into the continuation.
-  state.reason = `${prefix}${state.skill}. Find the next high-impact opportunity across the original scope. Look beyond the last change for recurring friction, costly failures or unmet needs. Reopen ${ledger} and compare opportunities by likely impact. Act on the best safe one now, verify the result, update the ledger and repeat. Revisit finished work only on new evidence. If no material step remains, record challenge, evidence and verdict (Achieved, Exhausted or Blocked) and finish. Respect user stops and limits.`;
+  state.reason = `${prefix}${state.skill}. Find the next high-impact opportunity across the original scope. Look beyond the last change for recurring friction, costly failures or unmet needs. Reopen ${ledger} and compare likely benefits against time, complexity and risk. If a safe, high-value opportunity remains, act on the best one now, verify, update the ledger and repeat. Otherwise stop. Don't invent work, chase marginal gains or repeat checks without new evidence. Leave next empty, record challenge, evidence and verdict (Achieved, Exhausted or Blocked), and finish. Respect user stops and limits.`;
   save(path, state);
   return state.reason;
 }
