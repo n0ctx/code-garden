@@ -34,6 +34,8 @@ Each is at `../<name>/SKILL.md`. Choose by the evidence, not to cover the list; 
 
 Give each outcome to a fresh builder. Include the matching skill, why the work matters, baseline, target, experiment, workspace, untested scope and invariants. Repeat the safeguards in every brief: use disposable data, no live effects or publishing, preserve other work and leave approval decisions to the user. Request the change, proof against the specialist's success test for that scope and remaining gaps. A bounded delegation does not launch another repository-wide run.
 
+For top-level open missions, use parallel agents when independent investigations or implementations can make substantial progress concurrently. Keep tightly coupled work under one owner. Separate concurrent changes by files and resources, and isolate experiments that could interfere with one another. Do not split work merely to increase parallelism.
+
 If a sibling is absent, define a bounded acceptance test from its goal before delegation. Specify an independent oracle, observable state, failure and recovery cases, and coverage limits. A model reporting success cannot prove that the saved state is right. Do not claim the absent specialist's full test passed. If delegation is unavailable apply the specialist's method yourself. Challenge each result independently, send defects back, then integrate and replay the affected journeys. Keep the gain by construction or a check where justified.
 
 <!-- shared:gardening -->
@@ -52,8 +54,6 @@ Only for a top-level open mission, if `~/.code-garden/start.mjs` is installed, r
 In open missions, look beyond visible defects. Trace repeated effort, consequential failures, workarounds, unmet needs and changes that repeatedly require coordination to their causes.
 
 Within the mission, weigh lasting benefit against implementation, maintenance and migration costs. Consider who is affected, how often, how severely, the strength of the evidence and what the work unlocks. If a missing fact could reverse the choice, test it cheaply first. A small change can have the greatest impact.
-
-For top-level open missions, use parallel agents when independent investigations or implementations can make substantial progress concurrently. Keep tightly coupled work under one owner. Separate concurrent changes by files and resources, and isolate experiments that could interfere with one another. Do not split work merely to increase parallelism.
 
 Keep a short ledger outside the repository. Start with the goal, baseline and the units of work defined below. For each unit keep evidence, result, gaps and the next experiment. Rank by impact, not ease of proof. Update after each round and resume from it after a context reset. Revisit affected conclusions; don't discard unrelated open work. A green check, commit, patch review or handoff ends at most a round.
 

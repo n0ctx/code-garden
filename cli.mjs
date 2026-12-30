@@ -10,6 +10,7 @@ import { skills } from './runtime/core.mjs';
 
 const home = homedir(), root = join(home, '.code-garden');
 const src = dirname(fileURLToPath(import.meta.url));
+const { version } = JSON.parse(readFileSync(join(src, 'package.json'), 'utf8'));
 const host = (env, fallback) => resolve(process.env[env] || join(home, fallback));
 const agents = join(home, '.agents');
 const hosts = {
@@ -209,7 +210,7 @@ function plan() {
     setup(name);
   }
   stage(manifest, json(state));
-  console.log(`Code Garden 2.1.1 | 15 skills | ${names.join(', ')}`);
+  console.log(`Code Garden ${version} | 15 skills | ${names.join(', ')}`);
   if (names.includes('codex')) console.log('Codex: review new commands in /hooks. Registration does not imply trust.');
 }
 function put(path, value) {
