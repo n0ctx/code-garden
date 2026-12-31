@@ -33,18 +33,20 @@ for (const [mode, names] of Object.entries(modes)) {
     }
     if (!readme.includes(`\n| ${name} |`)) fail('missing README table row');
     const blocks = [...text.matchAll(block)];
-    const keys = cold.has(name) ? ['cold', 'gardening', mode] : ['gardening', mode];
+    const keys = ['scope', ...(cold.has(name) ? ['cold'] : []), 'gardening', mode];
     if (!same(blocks.map(m => m[1]), keys) ||
         text.split('<!-- shared:').length !== keys.length + 1 || text.split('<!-- /shared -->').length !== keys.length + 1) {
       fail(`expected shared blocks: ${keys.join(', ')}`);
       continue;
     }
-    const local = text.slice(0, blocks[0].index).replace(/^---\n[\s\S]*?\n---\n/, '').trim();
-    if (!/^# [^\n]+\n\n\S/.test(local)) fail('missing local mission guidance');
+    const heading = text.slice(0, blocks[0].index).replace(/^---\n[\s\S]*?\n---\n/, '');
+    if (!/^\n# [^\n]+\n\n$/.test(heading)) fail('expected scope immediately after title');
+    const local = text.slice(blocks[0].index + blocks[0][0].length, blocks[1].index).trim();
+    if (!/^## Method\n\n\S/.test(local)) fail('missing local mission guidance');
     if (name === 'garden' && (!local.includes('## The siblings') ||
         expected.some(s => s !== 'garden' && !local.includes(`\n| ${s} |`)))) fail('incomplete sibling table');
     const mission = text.slice(blocks.at(-1).index + blocks.at(-1)[0].length).trim();
-    if (!/^### Evidence for this mission\n\n\S/.test(mission)) fail('missing mission-specific evidence');
+    if (!/^### Evidence for an open mission\n\n\S/.test(mission)) fail('missing mission-specific evidence');
     const renewed = text.replace(block, (_, key) => {
       const body = read(`shared/${key}.md`).trim();
       if (!body || body.includes('<!-- shared:') || body.includes('<!-- /shared -->')) fail(`invalid shared/${key}.md`);

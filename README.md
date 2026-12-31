@@ -30,7 +30,11 @@ For `agentify`, developer trials guide fixes but never count as final acceptance
 
 ## What counts as finished
 
-A question or review changes nothing. A specific request such as `/simplify remove the duplicate CSV reader` ends when that outcome is verified. A skill invoked alone runs across the repository. Adding a repository name or success target does not turn it into a one-fix task.
+Invoking a skill starts implementation without a mode question. `/harden` covers the repository; `/harden imports` covers imports. A scan under the skill includes fixing and verifying confirmed problems. A goal changes the success test, not the breadth of the pass.
+
+Ask for a review, diagnosis, plan or test result alone to get evidence without edits. “Review and fix” includes implementation. A specific request such as `/simplify remove the duplicate CSV reader` or a delegated task ends when that outcome is verified. Only open missions use the ledger and repository-scale goals. Approval gates pause only the affected work.
+
+Open missions map the product independently of Git history and check paths outside recent changes. Older releases and recurring failures help identify what to test. A past bug that stays fixed counts as coverage, not a reason to keep editing that feature.
 
 Open missions use five different ways of working:
 

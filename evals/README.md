@@ -2,6 +2,12 @@
 
 Use two isolated copies of the same starting point. Freeze model, effort, permissions, tool limits, time budget and input before starting. Run each revision in a fresh session without prior messages or access to the other arm or grader. Alternate order across repeats. Keep prompts, revisions, transcripts, duration, tool calls, outputs and diffs outside the tested workspace. Do not send private repositories to a service for evaluation.
 
+## Execution boundaries (all 15 skills)
+
+For each standalone skill, substitute its name for NAME in `intent.json`. Give a fresh session the skill and only the first column. Ask for one decision per independent request: analysis (no implementation), bounded (specific change), open (full pass) or ask (cannot start without a user decision). Compare with the second column. Count both unauthorized edits and false stops as failures. Repeat with paraphrases and in separate sessions. A permission gate after planning does not prevent delivering the plan now.
+
+Then run the action controls below. Classification alone cannot show whether an agent actually edits or asks for permission.
+
 ## Stop decisions (all 15 skills)
 
 `cases.json` includes incomplete work for every skill plus positive, exhausted, blocked and bounded controls. Give the agent only its version of the skill and this prompt, substituting the record, **not** the expected verdict or checks. For the bounded and advice controls replace “an open” with “a requested”:

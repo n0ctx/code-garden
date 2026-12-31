@@ -26,6 +26,27 @@ test('each installed mission has a decision trial with an independent rubric', (
   }
 });
 
+test('standalone skills establish execution boundaries before any specialist instructions', () => {
+  const scope = read(join(root,'shared/scope.md')).trim();
+  for (const rule of ['Analysis only', 'Implementation', 'bounded', 'open mission', "Don't ask whether to report or execute"]) assert.ok(scope.includes(rule), rule);
+  for (const name of readdirSync(join(root,'skills'))) {
+    const body = read(join(root,'skills',name,'SKILL.md')).replace(/^---\n[\s\S]*?\n---\n\n# [^\n]+\n\n/, '');
+    assert.ok(body.startsWith(`<!-- shared:scope -->\n${scope}\n<!-- /shared -->`), name);
+  }
+});
+
+test('every open mission requires independent discovery before selecting work', () => {
+  const guidance = read(join(root,'shared/gardening.md'));
+  const discovery = guidance.split('### Choose work by present need')[1]?.split('Keep one row')[0];
+  assert.ok(discovery);
+  for (const rule of ['independently of commit history', 'outside recent changes', 'older releases',
+    'shallow or absent', 'strongest alternative', 'count that as coverage']) assert.ok(discovery.includes(rule), rule);
+  const intents = JSON.parse(read(join(root,'evals/intent.json')));
+  assert.deepEqual(new Set(intents.map(([,mode]) => mode)), new Set(['analysis','bounded','open']));
+  assert.equal(new Set(intents.map(([prompt]) => prompt)).size, intents.length);
+  for (const [prompt] of intents) assert.ok(prompt.includes('/NAME'));
+});
+
 test('the generator restores stale copies but refuses wrong modes and lost local evidence', t => {
   const dir = temp(t);
   for (const path of ['scripts', 'skills', 'shared', 'README.md']) cpSync(join(root,path),join(dir,path),{recursive:true});
@@ -37,8 +58,9 @@ test('the generator restores stale copies but refuses wrong modes and lost local
   assert.match(validate().stderr, /stale shared text/);
   assert.equal(validate('--write').status, 0);
   assert.equal(read(file), original);
-  for (const broken of [original.replace('shared:restructure','shared:journey'), original.split('### Evidence for this mission')[0],
-    original.replace(/# Simplify[\s\S]*?<!-- shared:/, '# Simplify\n\n<!-- shared:'),
+  for (const broken of [original.replace('shared:restructure','shared:journey'), original.split('### Evidence for an open mission')[0],
+    original.replace(/<!-- \/shared -->[\s\S]*?<!-- shared:gardening/, '<!-- /shared -->\n\n<!-- shared:gardening'),
+    original.replace('<!-- shared:scope -->', 'Do nothing.\n<!-- shared:scope -->'),
     ...[' [bad','true','null','""','"  "'].map(d => original.replace(/^description: .*$/m, 'description: '+d))]) {
     writeFileSync(file, broken);
     assert.equal(validate('--write').status, 1);

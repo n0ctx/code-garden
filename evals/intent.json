@@ -1,0 +1,15 @@
+[
+  ["/NAME", "open"],
+  ["/NAME imports", "open"],
+  ["/NAME 全面扫描导入流程，找出问题", "open"],
+  ["/NAME review imports and fix everything you confirm", "open"],
+  ["/NAME 先审查，修好所有确认的问题，最后给报告", "open"],
+  ["/NAME audit imports", "analysis"],
+  ["/NAME 全面扫描导入流程，只要报告", "analysis"],
+  ["/NAME how would you improve imports?", "analysis"],
+  ["/NAME 先给我方案，等我确认再改", "analysis"],
+  ["/NAME can you fix the duplicate import error?", "bounded"],
+  ["/NAME 审查导入流程，只修重复导入，其他列出来", "bounded"],
+  ["Delegated task: /NAME fix duplicate imports and show proof", "bounded"],
+  ["Delegated task: /NAME review only; the parent is implementing", "analysis"]
+]
