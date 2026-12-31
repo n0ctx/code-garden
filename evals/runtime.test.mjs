@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { readdirSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -23,7 +23,7 @@ for (const [skill, criterion] of Object.entries(criteria)) test(`${skill}: conti
   const output = run([path('.code-garden/start.mjs'), skill]);
   const ledger = `.code-garden/missions/${output.split('\n')[0].split(':')[1]}.json`;
   send('PostToolUse', { tool_input: { command: command.replace(/garden$/, skill) }, tool_response: { stdout: output } });
-  const unit = { name: 'policy', result: 'tested', gap: 'untrusted text', next: '' };
+  const unit = { name: 'policy', status: 'verified', proof: 'control', result: 'tested', gap: 'untrusted text', next: '' };
   const m = { skill, goal: 'target', baseline: 'before', challenge: 'counterexample', evidence: 'replay',
     units: [unit], verdict: '', rounds: ['one'] };
   function stop() { put(ledger, m); return send('Stop'); }
@@ -86,6 +86,130 @@ function sandbox(t) {
   const start = id => run([path('.code-garden/start.mjs'), 'garden', ...(id ? [id] : [])]);
   return { home, path, get, put, run, cli, hook, start };
 }
+
+function mission(t) {
+  const { cli, hook, start, get, put, path } = sandbox(t);
+  cli('install', 'claude');
+  const send = (hook_event_name, extra) => hook('claude', { session_id: 's', hook_event_name, ...extra });
+  const stdout = start();
+  const ledger = `.code-garden/missions/${stdout.split('\n')[0].split(':')[1]}.json`;
+  send('PostToolUse', { tool_input: { command }, tool_response: { stdout } });
+  const m = { ...get(ledger), goal: 'all workflows', baseline: 'two defects', verdict: 'Blocked',
+    challenge: 'can local work continue?', evidence: 'fixture', rounds: ['one'],
+    units: [{ name: 'remote', status: 'blocked', result: 'denied', gap: 'needs access', proof: '403', next: '' }] };
+  return { m, stop() { put(ledger, m); return send('Stop'); },
+    outcome: () => get(ledger.replace('.json', '.stop.json')),
+    expire() {
+      const state = '.code-garden/' + readdirSync(path('.code-garden')).find(p => p.endsWith('.state'));
+      put(state, { ...get(state), time: Date.now() - 86400001 });
+    } };
+}
+
+test('a local unrun case prevents global Blocked, even with empty next', t => {
+  const { m, stop } = mission(t);
+  const local = { name: 'local', result: 'not run', gap: 'test still feasible', next: '', status: 'untested' };
+  m.units.push(local);
+  assert.match(stop()?.reason ?? '', /untested/);
+  local.status = 'failed';
+  local.proof = 'repro';
+  assert.match(stop()?.reason ?? '', /failed/);
+  Object.assign(local, { status: 'verified', result: 'recovered', proof: 'replay 1/1', gap: '' });
+  assert.equal(stop(), null);
+});
+
+test('unresolved inventory cannot disappear, and changing prose cannot reset the brake', t => {
+  const { m, stop, outcome } = mission(t);
+  m.units.push({ name: 'lost', status: 'untested', result: 'pending', next: '', gap: 'unchecked' });
+  assert.ok(stop());
+  m.units.pop();
+  m.rounds.push('another wording');
+  assert.ok(stop());
+  m.evidence = 'same result in different words';
+  m.rounds.push('renamed again');
+  assert.equal(stop(), null);
+  assert.equal(outcome().reason, 'stalled');
+  assert.equal(outcome().verdict, 'Partial');
+});
+
+test('verdict follows all cells; unsupported exclusions and missing proof cannot pass', t => {
+  const { m, stop } = mission(t);
+  m.units.push({ name: 'excluded', status: 'na', result: 'excluded', next: '', gap: '' });
+  assert.ok(stop());
+  m.units[1].proof = 'not deployed on target';
+  m.units.push({ name: 'offline', status: 'exhausted', result: 'limit', gap: 'short by 2', next: '', proof: 'three trials' });
+  assert.match(stop()?.reason ?? '', /Exhausted/);
+  m.verdict = 'Exhausted';
+  assert.equal(stop(), null);
+});
+
+test('a verified case needs evidence, and old-shaped entries cannot bypass checks', t => {
+  const { m, stop } = mission(t);
+  m.verdict = 'Achieved';
+  m.units = [{ name: 'flow', result: 'done', gap: '', next: '' }];
+  assert.ok(stop());
+  m.units[0].status = 'verified';
+  assert.ok(stop());
+  m.units[0].proof = 'replayed';
+  assert.equal(stop(), null);
+});
+
+test('even genuine new coverage cannot bypass the continuation budget', t => {
+  const { m, stop, outcome } = mission(t);
+  m.verdict = '';
+  for (let i = 0; i < 12; i++) {
+    m.units.push({ name: 'case ' + i, status: 'verified', result: 'ok', proof: 'test ' + i, next: '', gap: '' });
+    assert.ok(stop());
+  }
+  assert.equal(stop(), null);
+  assert.equal(outcome().reason, 'budget');
+});
+
+test('cycling between two known results is not progress', t => {
+  const { m, stop, outcome } = mission(t);
+  m.verdict = '';
+  for (const status of ['failed', 'blocked', 'failed']) {
+    m.units[0].status = status;
+    assert.ok(stop());
+  }
+  m.units[0].status = 'blocked';
+  assert.equal(stop(), null);
+  assert.equal(outcome().reason, 'cycle');
+});
+
+test('only applicable evidenced cases count, with one terminal receipt', t => {
+  const { m, stop, outcome } = mission(t);
+  m.verdict = 'Achieved';
+  Object.assign(m.units[0], { status: 'na', gap: '' });
+  assert.ok(stop());
+  m.units.push({ ...m.units[0], status: 'verified' });
+  assert.ok(stop());
+  m.units[1].name = 'other';
+  assert.equal(stop(), null);
+  assert.equal(outcome().verdict, 'Achieved');
+  assert.equal(outcome().reason, 'validated');
+});
+
+test('expiration is not a validated stop; the ledger remains intact', t => {
+  const { m, expire, stop, outcome } = mission(t);
+  m.units[0].status = 'untested';
+  expire();
+  assert.equal(stop(), null);
+  assert.equal(outcome().reason, 'expired');
+  assert.equal(outcome().verdict, 'Partial');
+});
+
+test('a feasible step and a missing blocker proof both prevent closure', t => {
+  const { m, stop, outcome } = mission(t);
+  const row = m.units[0];
+  row.next = 'sandbox';
+  assert.ok(stop());
+  row.next = '';
+  row.proof = ' ';
+  assert.ok(stop());
+  row.proof = 'provider rejected sandbox';
+  assert.equal(stop(), null);
+  assert.equal(outcome().verdict, 'Blocked');
+});
 
 test('six installations coexist, reinstallation and updates are idempotent, uninstall preserves additions', t => {
   const { cli, get, put, path } = sandbox(t);
@@ -182,8 +306,11 @@ for (const name of ['claude', 'deepseek', 'codex', 'antigravity']) test(`${name}
   for (const verdict of ['Achieved', 'Exhausted', 'Blocked']) {
     const path = arm();
     const m = { skill: 'garden', goal: 'target', baseline: 'before', verdict, evidence: 'measurement',
-      units: [{ name: 'journey', result: 'after', next: '', gap: verdict === 'Achieved' ? '' : 'requires credentials' }], rounds: [] };
+      units: [], rounds: [] };
     for (let i = 0; i < 3; i++) {
+      m.units.push({ name: 'journey ' + i, result: 'after', next: '', proof: 'control ' + i,
+        status: verdict === 'Achieved' ? 'verified' : verdict.toLowerCase(),
+        gap: verdict === 'Achieved' ? '' : 'requires credentials' });
       m.rounds.push(`new evidence ${i}`);
       put(path, m);
       assert.match(stop().reason, /checkpoint/);

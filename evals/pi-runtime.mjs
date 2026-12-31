@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -21,7 +21,7 @@ const server = createServer(async (req, res) => {
     const ledger = JSON.stringify(messages.at(-1)).match(/Reopen (.+?\.json)\./)[1];
     const legacy = requests.length === 3;
     writeFileSync(ledger, JSON.stringify({ skill: 'garden', goal: 'fixture', baseline: '0',
-      units: [{ name: 'fixture', result: '1', gap: legacy ? 'external caveat' : '',
+      units: [{ name: 'fixture', status: 'verified', proof: 'fixture replay', result: '1', gap: legacy ? 'external caveat' : '',
         limitations: legacy ? '' : 'external caveat outside target', next: '' }], rounds: ['0 → 1'],
       challenge: 'replayed fixture', evidence: '1', verdict: 'Achieved' }));
   }
@@ -49,6 +49,10 @@ try {
   assert.equal(requests.length, 4, 'bounded reminders or evidence-backed close');
   assert.match(JSON.stringify(requests[2].at(-1)), /Code Garden checkpoint: garden.*delegate/);
   if (process.env.GARDEN_TEST_CLOSE) assert.match(JSON.stringify(requests[3].at(-1)), /Reconcile the verdict/);
+  const missions = join(home, '.code-garden/missions');
+  const receipt = readdirSync(missions).find(p => p.endsWith('.stop.json'));
+  const { verdict, reason } = JSON.parse(readFileSync(join(missions, receipt)));
+  assert.deepEqual([verdict, reason], process.env.GARDEN_TEST_CLOSE ? ['Achieved', 'validated'] : ['Partial', 'stalled']);
   console.log(`Pi: ${requests.length - 2} reminders, then ${process.env.GARDEN_TEST_CLOSE ? 'evidence-backed stop' : 'no-progress brake'}.`);
 } finally {
   server.close();

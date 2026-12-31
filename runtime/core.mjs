@@ -39,14 +39,42 @@ function save(path, data) {
   writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });
   renameSync(tmp, path);
 }
-function closed(m, units) {
-  if (!Array.isArray(m.rounds) || !m.rounds.some(filled)) return false;
-  if (![m.goal, m.baseline, m.challenge, m.evidence].every(filled) || !units.length) return false;
-  if (!units.every(u => filled(u?.name) && filled(u.result) && typeof u.gap === 'string' &&
-      (u.limitations === undefined || typeof u.limitations === 'string') &&
-      typeof u.next === 'string' && !filled(u.next))) return false;
-  if (m.verdict === 'Achieved') return units.every(u => !filled(u.gap));
-  return ['Blocked', 'Exhausted'].includes(m.verdict) && units.some(u => filled(u.gap));
+// A unit is one material case, not an entire project. Compare stable names
+// across checkpoints. Never put names, reasons or evidence into hook prompts.
+const terminal = new Set(['verified', 'blocked', 'exhausted', 'na']);
+function assess(m, state) {
+  const units = Array.isArray(m?.units) ? m.units : [];
+  const names = new Set(), progress = [], statuses = new Set();
+  let open = 0, invalid = 0;
+  for (const u of units) {
+    if (!filled(u?.name)) { invalid++; continue; }
+    const name = hash(u.name.trim());
+    if (names.has(name)) { invalid++; continue; }
+    names.add(name);
+    const { status, gap, next } = u;
+    if (status === 'untested') { open++; continue; }
+    if (status === 'failed') open++;
+    else if (!terminal.has(status)) { invalid++; continue; }
+    const needsGap = status !== 'verified' && status !== 'na';
+    if (!filled(u.proof) || !filled(u.result) || typeof gap !== 'string' || typeof next !== 'string' ||
+        (u.limitations !== undefined && typeof u.limitations !== 'string') ||
+        needsGap !== filled(gap)) {
+      invalid++;
+      continue;
+    }
+    statuses.add(status);
+    progress.push(name + ':' + status);
+    if (terminal.has(status) && filled(next)) invalid++;
+  }
+  const inventory = new Set(state.inventory ?? []);
+  const missing = [...inventory].filter(key => !names.has(key)).length;
+  for (const key of names) inventory.add(key);
+  state.inventory = [...inventory];
+  const expected = statuses.has('exhausted') ? 'Exhausted' : statuses.has('blocked') ? 'Blocked' : 'Achieved';
+  const complete = m?.skill === state.skill && Array.isArray(m.rounds) && m.rounds.some(filled) &&
+    [m.goal, m.baseline, m.challenge, m.evidence].every(filled) &&
+    !missing && !invalid && !open && [...statuses].some(status => status !== 'na');
+  return { progress, open, invalid, missing, expected: complete ? expected : null };
 }
 
 export function launch(command) {
@@ -72,35 +100,49 @@ export function handle(host, session, kind, data = {}) {
   }
   const state = read(path);
   if (!state) return;
-  if (kind === 'input' && data.text === state.reason) return; // injected DSH/OpenCode prompt
+  if (kind === 'input' && state.reason && data.text === state.reason) return; // injected DSH/OpenCode prompt
   const end = () => { rmSync(path, { force: true }); };
-  if (kind !== 'stop' || state.scope !== scope || Date.now() - state.time > 86400000 ||
+  if (kind !== 'stop' || state.scope !== scope ||
       !/^[a-f0-9-]{36}$/.test(state.id) || !skills.includes(state.skill)) return end();
   const ledger = file(state.id);
   const m = read(ledger);
-  const units = Array.isArray(m?.units) ? m.units : [];
-  if (m?.skill === state.skill && closed(m, units)) return end();
-  const results = Array.isArray(m?.rounds) ? m.rounds.filter(filled).map(s => hash(s.trim())) : [];
-  if (results.some(x => !state.seen.includes(x))) {
+  // A brake releases the host, not the claim. Preserve the evidence and
+  // distinguish interruption from a validated verdict, even after a restart.
+  const finish = (verdict, reason) => {
+    save(ledger.replace(/\.json$/, '.stop.json'), { verdict, reason, attempts: state.attempts, time: Date.now() });
+    end();
+  };
+  const { progress, open, invalid, missing, expected } = assess(m, state);
+  if (expected && expected === m.verdict) return finish(expected, 'validated');
+  if (Date.now() - state.time > 86400000) return finish('Partial', 'expired');
+  if (state.attempts >= 12) return finish('Partial', 'budget');
+  const seen = new Set(state.seen);
+  if (progress.some(key => !seen.has(key))) {
     state.time = Date.now();
     state.stalled = 0;
     state.resumeGranted = false;
   } else if (state.reconciling && !state.resumeGranted && m?.skill === state.skill &&
-      m.verdict === '' && units.some(u => filled(u?.next))) {
-    // Correcting a claim is not a measured result. Allow one handoff back to work.
+      m.verdict === '' && Array.isArray(m.units) && m.units.some(u => filled(u?.next))) {
     state.stalled = 0;
     state.resumeGranted = true;
   } else if (state.attempts) state.stalled++;
-  if (state.stalled >= 2 || state.attempts >= 12) return end();
-  state.seen = [...new Set([...state.seen, ...results])];
+  const snapshot = hash(JSON.stringify(progress.sort()));
+  if (state.stalled >= 2) {
+    const loop = snapshot === state.previous && snapshot !== state.latest;
+    return finish('Partial', loop ? 'cycle' : 'stalled');
+  }
+  state.previous = state.latest;
+  state.latest = snapshot;
+  state.seen = [...new Set([...seen, ...progress])];
   state.attempts++;
-  // Never copy ledger prose into the continuation.
   const context = `${prefix}${state.skill}. Respect user stops and limits. Reopen ${ledger}. Use the original scope and this skill’s success test.`;
-  state.reconciling = filled(m?.verdict);
+  state.reconciling = filled(m?.verdict) && !open;
+  const issue = expected ? `Supported verdict: ${expected}.` :
+    `Open (untested/failed): ${open}; missing prior names: ${missing}; incomplete or contradictory rows: ${invalid}. Keep stable names. Each unit needs status, proof, result, gap and next.`;
   const action = state.reconciling
-    ? 'Reconcile the verdict with the ledger using existing evidence only. Do not start new work. Check the skill, goal, baseline, measured rounds, unit names and results, challenge, evidence and verdict. Use strings for gap, limitations and next. Move only non-blocking caveats to limitations and explain why. Achieved requires no gap; Blocked or Exhausted requires a genuine gap. All require empty next. Never erase unfinished work: if a feasible in-scope step remains, clear the verdict, record next and yield for continuation.'
-    : `${focus[state.skill]} Compare remaining opportunities across the original mission. If material work remains, take the best safe in-scope step, verify, update the ledger and repeat. Otherwise record challenge, evidence and verdict and leave next empty. Keep non-blocking caveats in limitations, not gap.`;
-  state.reason = `${context} ${action}`;
+    ? 'Reconcile the verdict using existing evidence. Check goal, baseline, rounds, challenge, evidence and all units. Keep only non-blocking caveats in limitations. If work remains, clear the verdict, record next and resume.'
+    : `${focus[state.skill]} Continue the best feasible work even if another case is blocked. Clear premature verdicts. Recheck scope before stopping.`;
+  state.reason = `${context} ${issue} ${action}`;
   save(path, state);
   return state.reason;
 }
