@@ -1,4 +1,4 @@
-import { handle } from './core.mjs';
+import { handle, launch } from './core.mjs';
 
 // OpenCode v1 plugin API. Idle alone includes cancellations. Confirm a normal
 // assistant finish and the same user turn before posting a follow-up.
@@ -13,20 +13,21 @@ export default async function garden({ client }) {
     'chat.message': async ({ sessionID: id }, { message, parts }) => {
       const current = active.get(id);
       if (!current) return;
-      if (current.reason && parts.some(p => p.text === current.reason)) {
+      if (current.reason && parts.length === 1 && parts[0].text === current.reason) {
         active.set(id, { user: message.id });
       } else cancel(id);
     },
     'tool.execute.after': async ({ sessionID: id, args }, output) => {
-      if (!args?.command?.includes?.('/.code-garden/start.mjs')) return;
+      if (!launch(args?.command)) return;
       const path = { id };
       const session = (await client.session.get({ path })).data;
       if (!session || session.parentID) return;
       const messages = (await client.session.messages({ path })).data;
       const user = messages?.findLast(m => m.info.role === 'user')?.info.id;
       if (!user) return;
-      handle('opencode', id, 'tool', { command: args.command, output: output.output });
-      active.set(id, { user });
+      if (handle('opencode', id, 'tool', { command: args.command, output: output.output })) {
+        active.set(id, { user });
+      }
     },
     event: async ({ event }) => {
       const id = event.properties?.sessionID;

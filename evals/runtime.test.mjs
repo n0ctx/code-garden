@@ -348,6 +348,12 @@ for (const name of ['claude', 'deepseek', 'codex', 'antigravity']) test(`${name}
       { tool_input: { command: cmd }, tool_response: { stdout: output } });
     return `.code-garden/missions/${output.split('\n')[0].split(':')[1]}.json`;
   }
+  if (ag) {
+    arm();
+    assert.equal(stop({ fullyIdle: false }), null);
+    assert.match(stop().reason, /checkpoint/);
+    stop({ terminationReason: 'USER_CANCELED' });
+  }
   arm('echo ' + command);
   assert.equal(stop(), null);
   arm();
@@ -379,6 +385,16 @@ for (const name of ['claude', 'deepseek', 'codex', 'antigravity']) test(`${name}
   }
 });
 
+test('a changed turn records a diagnostic instead of continuing another task', t => {
+  const { cli, hook, start, get } = sandbox(t);
+  cli('install', 'codex');
+  const stdout = start();
+  const id = stdout.split('\n')[0].split(':')[1];
+  hook('codex', { session_id: 's', turn_id: 'one', hook_event_name: 'PostToolUse', tool_input: { command }, tool_response: { stdout } });
+  assert.equal(hook('codex', { session_id: 's', turn_id: 'two', hook_event_name: 'Stop' }), null);
+  assert.equal(get(`.code-garden/missions/${id}.stop.json`).reason, 'scope-changed');
+});
+
 test('OpenCode: idle after cancellation never resumes; normal duplicate events submit once', async t => {
   const { cli, home, path, start } = sandbox(t);
   cli('install', 'opencode');
@@ -401,4 +417,15 @@ test('OpenCode: idle after cancellation never resumes; normal duplicate events s
   await activate();
   await Promise.all([idle(), idle()]);
   assert.equal(sent.length, 1);
+  const reason = sent[0].body.parts[0].text;
+  // A mention of the launcher with no receipt must not replace a pending prompt.
+  await api['tool.execute.after']({ sessionID: 's', args: { command: 'echo ' + command } }, { output: '' });
+  await api['chat.message']({ sessionID: 's' }, { message: { id: 'followup' }, parts: [{ type: 'text', text: reason }] });
+  last.info.parentID = 'followup';
+  await idle();
+  assert.equal(sent.length, 2);
+  await api['chat.message']({ sessionID: 's' }, { message: { id: 'new' }, parts: [{ text: sent[1].body.parts[0].text }, { text: 'stop' }] });
+  last.info.parentID = 'new';
+  await idle();
+  assert.equal(sent.length, 2);
 });

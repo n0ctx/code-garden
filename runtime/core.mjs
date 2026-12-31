@@ -96,8 +96,13 @@ function explorePrompt(ticket, expected) {
 }
 
 export function launch(command) {
-  const match = /^node\s+"?(?:\$HOME|%USERPROFILE%)[/\\]\.code-garden[/\\]start\.mjs"?\s+([a-z-]+)(?: ([0-9a-f-]{36}))?$/.exec(command?.trim?.() ?? '');
-  if (match && skills.includes(match[1])) return { skill: match[1], id: match[2] };
+  if (typeof command !== 'string') return;
+  const match = /^node[ \t]+("[^"\r\n]+"|'[^'\r\n]+'|[^\s"']+)[ \t]+([a-z-]+)(?:[ \t]+([0-9a-f-]{36}))?$/.exec(command.trim());
+  if (!match || !skills.includes(match[2])) return;
+  const script = match[1].replace(/^["']|["']$/g, '').replaceAll('\\', '/');
+  if (script !== join(root, 'start.mjs').replaceAll('\\', '/') &&
+      !/^(?:~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$env:USERPROFILE)\/\.code-garden\/start\.mjs$/i.test(script)) return;
+  return { skill: match[2], id: match[3] };
 }
 
 // Only an explicit start command and its fresh receipt may bind a ledger. Never
@@ -111,25 +116,28 @@ export function handle(host, session, kind, data = {}) {
     if (!run) return;
     const id = /code-garden:([a-f0-9-]{36})\b/.exec(JSON.stringify(data.output))?.[1] ??
       (host === 'antigravity' ? run.id : undefined);
-    if (!id || read(file(id))?.skill !== run.skill) return;
-    if (read(path)?.id === id) return;
+    if (!id || (run.id && run.id !== id) || read(file(id))?.skill !== run.skill ||
+        read(file(id).replace(/\.json$/, '.stop.json'))) return;
+    if (read(path)?.id === id) return true;
     save(path, { id, skill: run.skill, scope, attempts: 0, seen: [], stalled: 0, time: Date.now() });
-    return;
+    return true;
   }
   const state = read(path);
   if (!state) return;
-  if (kind === 'input' && state.reason && data.text === state.reason) return; // injected DSH/OpenCode prompt
+  if (kind === 'input' && state.reason && data.text === state.reason) return; // injected checkpoint
   const end = () => { rmSync(path, { force: true }); };
-  if (kind !== 'stop' || state.scope !== scope ||
-      !/^[a-f0-9-]{36}$/.test(state.id) || !skills.includes(state.skill)) return end();
+  if (!/^[a-f0-9-]{36}$/.test(state.id) || !skills.includes(state.skill)) return end();
   const ledger = file(state.id);
-  const m = read(ledger);
   // A brake releases the host, not the claim. Preserve the evidence and
   // distinguish interruption from a validated verdict, even after a restart.
   const finish = (verdict, reason) => {
-    save(ledger.replace(/\.json$/, '.stop.json'), { verdict, reason, attempts: state.attempts, time: Date.now() });
-    end();
+    try {
+      save(ledger.replace(/\.json$/, '.stop.json'), { verdict, reason, attempts: state.attempts, time: Date.now() });
+    } finally { end(); }
   };
+  if (kind !== 'stop') return finish('Partial', kind === 'input' ? 'new-input' : 'cancelled');
+  if (state.scope !== scope) return finish('Partial', 'scope-changed');
+  const m = read(ledger);
   const { progress, open, invalid, missing, expected } = assess(m, state);
   const ready = expected && (m.verdict === '' || m.verdict === expected);
   if (ready) {
@@ -177,7 +185,7 @@ export function handle(host, session, kind, data = {}) {
   const issue = expected ? `Supported verdict: ${expected}.` :
     `Open (untested/failed): ${open}; missing prior names: ${missing}; incomplete or contradictory rows: ${invalid}. Keep stable names. Each unit needs status, proof, result, gap and next.`;
   const action = state.reconciling
-    ? 'Reconcile the verdict using existing evidence. Check goal, baseline, rounds, challenge, evidence and all units. Keep only non-blocking caveats in limitations. If work remains, clear the verdict, record next and resume.'
+    ? 'Reconcile the verdict against the original request. Check goal, baseline, rounds, challenge, evidence and all units. A self-chosen test batch is not a user stop or a mission limit. Keep only non-blocking caveats in limitations. If work remains, clear the verdict, record next and resume.'
     : `${focus[state.skill]} Continue the best feasible work even if another case is blocked. Clear premature verdicts. Recheck scope before stopping.`;
   state.reason = ready ? `${context} ${explorePrompt(state.ticket, expected)}` : `${context} ${issue} ${action}`;
   save(path, state);

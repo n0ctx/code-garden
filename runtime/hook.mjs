@@ -17,12 +17,13 @@ export function dispatch(host, e) {
       if (run && !run.id) return { decision: 'allow', overwrite: { CommandLine: `${cmd.trim()} ${randomUUID()}` } };
       return;
     }
-    case 'PostToolUse': if (!e.error) return handle(host, id, 'tool', {
+    case 'PostToolUse': if (!e.error) handle(host, id, 'tool', {
       command: agy ? e.toolCall?.args?.CommandLine : e.tool_input?.command,
       output: agy ? e.result : e.tool_response, scope,
     });
     return;
     case 'Stop': {
+      if (!e.error && agy && e.terminationReason === 'NO_TOOL_CALL' && e.fullyIdle === false) return;
       if (e.error || (agy && (e.terminationReason !== 'NO_TOOL_CALL' || !e.fullyIdle))) {
         return handle(host, id, 'cancel');
       }
