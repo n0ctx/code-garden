@@ -10,4 +10,4 @@ const ledger = file(id);
 writeFileSync(ledger, JSON.stringify({ skill, goal: '', initiative: '', baseline: '', units: [], rounds: [],
   challenge: '', verdict: '', evidence: '' }, null, 2), { flag: 'wx', mode: 0o600 });
 console.log(`code-garden:${id}\nLedger: ${ledger}`);
-console.log('Edit this JSON in place. units: [{name,result,gap,next}], rounds: [distinct measured result strings]. Keep the original goal separate from the current initiative. Before stopping, fill in challenge, verdict and evidence.');
+console.log('Edit this JSON in place. units: [{name,result,gap,limitations,next}] (strings; gap = unmet success criterion, limitations = residual caveats that do not prevent success, next = feasible in-scope step; use empty strings when none), rounds: [distinct measured result strings]. Keep the original goal separate from the current initiative. Before stopping, fill in challenge, verdict and evidence.');

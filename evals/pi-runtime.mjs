@@ -17,10 +17,12 @@ const server = createServer(async (req, res) => {
   const { messages } = JSON.parse(raw);
   requests.push(messages);
   const first = requests.length === 1;
-  if (requests.length === 3 && process.env.GARDEN_TEST_CLOSE) {
-    const ledger = JSON.stringify(messages.at(-1)).match(/Reopen (.+?\.json) and compare/)[1];
+  if (requests.length >= 3 && process.env.GARDEN_TEST_CLOSE) {
+    const ledger = JSON.stringify(messages.at(-1)).match(/Reopen (.+?\.json)\./)[1];
+    const legacy = requests.length === 3;
     writeFileSync(ledger, JSON.stringify({ skill: 'garden', goal: 'fixture', baseline: '0',
-      units: [{ name: 'fixture', result: '1', gap: '', next: '' }], rounds: ['0 → 1'],
+      units: [{ name: 'fixture', result: '1', gap: legacy ? 'external caveat' : '',
+        limitations: legacy ? '' : 'external caveat outside target', next: '' }], rounds: ['0 → 1'],
       challenge: 'replayed fixture', evidence: '1', verdict: 'Achieved' }));
   }
   const delta = first ? { role: 'assistant', tool_calls: [{ index: 0, id: 'call_1', type: 'function',
@@ -44,8 +46,9 @@ try {
   writeFileSync(join(dir, 'models.json'), JSON.stringify({ providers: { fixture: { baseUrl,
     api: 'openai-completions', apiKey: 'dummy', models: [{ id: 'fixture', name: 'fixture' }] } } }));
   await run('pi', ['--no-session', '--model', 'fixture/fixture', '-p', 'Run the fixture']);
-  assert.equal(requests.length, process.env.GARDEN_TEST_CLOSE ? 3 : 4, 'bounded reminders or evidence-backed close');
-  assert.match(JSON.stringify(requests[2].at(-1)), /Code Garden checkpoint/);
+  assert.equal(requests.length, 4, 'bounded reminders or evidence-backed close');
+  assert.match(JSON.stringify(requests[2].at(-1)), /Code Garden checkpoint: garden.*delegate/);
+  if (process.env.GARDEN_TEST_CLOSE) assert.match(JSON.stringify(requests[3].at(-1)), /Reconcile the verdict/);
   console.log(`Pi: ${requests.length - 2} reminders, then ${process.env.GARDEN_TEST_CLOSE ? 'evidence-backed stop' : 'no-progress brake'}.`);
 } finally {
   server.close();

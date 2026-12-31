@@ -3,7 +3,25 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-export const skills = 'agentify architect bug-hunt compatibility constrain devex engineer evolve garden harden performance polish secure simplify verify'.split(' ');
+// Keep checkpoint instructions independent of agent-written ledger text.
+const focus = {
+  agentify: 'Improve first-try success for a weak agent on unfamiliar tasks with fewer calls and guesses.',
+  architect: 'Find a recurring change that needs coordination. Give each fact one owner and replay the change across callers.',
+  'bug-hunt': 'Reproduce an undiscovered failure and rule out its defect class across reachable paths.',
+  compatibility: 'Check an uncovered supported target, version or data format through its real entry point.',
+  constrain: 'Enforce a rule that prevents a recurring mistake while allowing legitimate near misses.',
+  devex: 'Shorten a fresh contributor’s path to a verified change or the routine feedback loop.',
+  engineer: 'Finish confirmed unfinished work at its real entry point, including affected callers.',
+  evolve: 'Prove a missing capability addresses an observed user need and measure the improvement.',
+  garden: 'Reassess what most limits the repository, delegate the best outcome to the right skill and verify it.',
+  harden: 'Test recovery from failure, interruption or overload and reconcile durable effects after restart.',
+  performance: 'Measure the end-to-end bottleneck and test progress toward the original speed or resource target.',
+  polish: 'Observe where users hesitate or fail in a real journey and retest without coaching.',
+  secure: 'Check an in-scope protection at a trust boundary with authorized and unauthorized controls.',
+  simplify: 'Measure net reduction across implementation and callers while preserving behavior.',
+  verify: 'Show that a real check detects a missed defect for the right reason and passes after restoration.',
+};
+export const skills = Object.keys(focus);
 const root = join(homedir(), '.code-garden');
 const dir = join(root, 'missions');
 export function file(id) {
@@ -25,6 +43,7 @@ function closed(m, units) {
   if (!Array.isArray(m.rounds) || !m.rounds.some(filled)) return false;
   if (![m.goal, m.baseline, m.challenge, m.evidence].every(filled) || !units.length) return false;
   if (!units.every(u => filled(u?.name) && filled(u.result) && typeof u.gap === 'string' &&
+      (u.limitations === undefined || typeof u.limitations === 'string') &&
       typeof u.next === 'string' && !filled(u.next))) return false;
   if (m.verdict === 'Achieved') return units.every(u => !filled(u.gap));
   return ['Blocked', 'Exhausted'].includes(m.verdict) && units.some(u => filled(u.gap));
@@ -65,12 +84,23 @@ export function handle(host, session, kind, data = {}) {
   if (results.some(x => !state.seen.includes(x))) {
     state.time = Date.now();
     state.stalled = 0;
+    state.resumeGranted = false;
+  } else if (state.reconciling && !state.resumeGranted && m?.skill === state.skill &&
+      m.verdict === '' && units.some(u => filled(u?.next))) {
+    // Correcting a claim is not a measured result. Allow one handoff back to work.
+    state.stalled = 0;
+    state.resumeGranted = true;
   } else if (state.attempts) state.stalled++;
   if (state.stalled >= 2 || state.attempts >= 12) return end();
   state.seen = [...new Set([...state.seen, ...results])];
   state.attempts++;
   // Never copy ledger prose into the continuation.
-  state.reason = `${prefix}${state.skill}. Keep exploring and acting on worthwhile opportunities. Look beyond the last change for recurring friction, costly failures or unmet needs within the original scope. Reopen ${ledger} and compare opportunities. Take the best safe next step, verify the result, update the ledger and repeat. If only minor improvements remain, you may stop. When stopping, leave next empty and record challenge, evidence and verdict (Achieved, Exhausted or Blocked). Respect user stops and limits.`;
+  const context = `${prefix}${state.skill}. Respect user stops and limits. Reopen ${ledger}. Use the original scope and this skill’s success test.`;
+  state.reconciling = filled(m?.verdict);
+  const action = state.reconciling
+    ? 'Reconcile the verdict with the ledger using existing evidence only. Do not start new work. Check the skill, goal, baseline, measured rounds, unit names and results, challenge, evidence and verdict. Use strings for gap, limitations and next. Move only non-blocking caveats to limitations and explain why. Achieved requires no gap; Blocked or Exhausted requires a genuine gap. All require empty next. Never erase unfinished work: if a feasible in-scope step remains, clear the verdict, record next and yield for continuation.'
+    : `${focus[state.skill]} Compare remaining opportunities across the original mission. If material work remains, take the best safe in-scope step, verify, update the ledger and repeat. Otherwise record challenge, evidence and verdict and leave next empty. Keep non-blocking caveats in limitations, not gap.`;
+  state.reason = `${context} ${action}`;
   save(path, state);
   return state.reason;
 }

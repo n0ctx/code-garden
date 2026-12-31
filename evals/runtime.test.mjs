@@ -7,7 +7,68 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 
 const names = ['claude', 'codex', 'pi', 'antigravity', 'deepseek', 'opencode'];
+
+const criteria = {
+  agentify: /first.try/i, architect: /owner/i, 'bug-hunt': /defect class/i,
+  compatibility: /supported target/i, constrain: /enforce/i, devex: /contributor/i,
+  engineer: /unfinished/i, evolve: /capability/i, garden: /delegate/i,
+  harden: /recovery/i, performance: /bottleneck/i, polish: /journey/i,
+  secure: /protection/i, simplify: /net reduction/i, verify: /detect/i,
+};
+
+for (const [skill, criterion] of Object.entries(criteria)) test(`${skill}: continue in scope, reconcile claims, accept residual limits`, t => {
+  const { cli, hook, run, path, put } = sandbox(t);
+  cli('install', 'claude');
+  const send = (hook_event_name, extra) => hook('claude', { session_id: 's', hook_event_name, ...extra });
+  const output = run([path('.code-garden/start.mjs'), skill]);
+  const ledger = `.code-garden/missions/${output.split('\n')[0].split(':')[1]}.json`;
+  send('PostToolUse', { tool_input: { command: command.replace(/garden$/, skill) }, tool_response: { stdout: output } });
+  const unit = { name: 'policy', result: 'tested', gap: 'untrusted text', next: '' };
+  const m = { skill, goal: 'target', baseline: 'before', challenge: 'counterexample', evidence: 'replay',
+    units: [unit], verdict: '', rounds: ['one'] };
+  function stop() { put(ledger, m); return send('Stop'); }
+  const prompt = stop().reason;
+  assert.match(prompt, criterion);
+  assert.doesNotMatch(prompt, /untrusted text|costly failures/);
+  m.verdict = 'Achieved';
+  const correction = stop().reason;
+  assert.match(correction, /reconcile/i);
+  assert.match(correction, /limitations/);
+  assert.doesNotMatch(correction, /untrusted text|keep exploring/i);
+  m.rounds.push('two');
+  unit.limitations = unit.gap;
+  unit.gap = '';
+  unit.next = 'test the remaining case';
+  assert.match(stop().reason, /reconcile/i);
+  unit.next = '';
+  m.rounds.push('three');
+  assert.equal(stop(), null);
+});
 const command = 'node "$HOME/.code-garden/start.mjs" garden';
+test('a corrected verdict can resume real work once without inventing measured results', t => {
+  const { cli, hook, start, put } = sandbox(t);
+  cli('install', 'claude');
+  const send = (hook_event_name, extra) => hook('claude', { session_id: 's', hook_event_name, ...extra });
+  const stdout = start();
+  send('PostToolUse', { tool_input: { command }, tool_response: { stdout } });
+  const unit = { name: 'workflow', result: 'partial', gap: 'missing proof', next: '' };
+  const m = { skill: 'garden', units: [unit], rounds: ['one'], verdict: '' };
+  function stop() {
+    put(`.code-garden/missions/${stdout.split('\n')[0].split(':')[1]}.json`, m);
+    return send('Stop');
+  }
+  assert.match(stop().reason, /delegate/);
+  m.verdict = 'Achieved';
+  assert.match(stop().reason, /Reconcile/);
+  m.verdict = '';
+  unit.next = 'replay missing case';
+  assert.match(stop()?.reason ?? '', /delegate/);
+  m.verdict = 'Achieved';
+  assert.match(stop().reason, /Reconcile/);
+  m.verdict = '';
+  assert.equal(stop(), null, 'alternating verdicts cannot bypass the brake');
+});
+
 function sandbox(t) {
   const home = mkdtempSync(join(tmpdir(), 'garden sandbox '));
   t.after(() => rmSync(home, { recursive: true, force: true }));
