@@ -7,11 +7,11 @@ description: "Make the product usable by the weakest agent with minimal calls, c
 
 **Make the weakest model available finish the product's main tasks on the first try, in one call, knowing only what the product itself tells it.**
 
-Watch it fail before designing.
+Before editing, preserve a runnable copy of the actual starting product, including local changes. Watch the weak model fail. Freeze the main user goals, model and effort, limits, repetitions, acceptance budget and what improvement would matter. Use first-call correctness as the primary measure. Set a minimum gain or user target and limits on regressions and cost. If already at ceiling, name the cost to reduce without losing correctness. Never trade safety or data integrity for speed.
 
 Then move the thinking into code. One call per intention, taking the names people really say. Defaults that are right. Order, waiting, formatting, validation, and safe recovery handled inside. No prompts that block. Output that is short, stable, and states what changed. Errors that give the valid choices and the exact next call. Where a request is ambiguous and a wrong guess would do harm, return the options instead. Repeating a call must be safe or visibly refused. Delete the instructions this makes unnecessary, and avoid growing a second interface beside the first.
 
-Test as an agent with only the public tools and their help. Count every extra call. Look for work the interface could do instead.
+Use the cold trials and reserved variants below for development only. Reproduce failures and keep regression tests. Even a perfect score on developer-written or previously run tasks cannot certify the result. After freezing the candidate, commission a new independent author for final acceptance.
 
 <!-- shared:cold -->
 ### Test without insider knowledge
@@ -66,6 +66,16 @@ Use traces to rank changes by their plausible effect on the whole task. Test the
 
 ### Evidence for this mission
 
-Use user intentions as units. For each, define the independently checked final state and forbidden side effects, including what a safe clarification looks like. Fix the weakest available model, tool surface and limits. Use fresh sessions with no implementation context. Don't coach or silently retry failed trials.
+Use user intentions as units. Once development checks pass, freeze the candidate. As coordinator, run the following comparison within scope. Keep the version key private until scoring is final. Isolate roles in fresh sessions without inherited context. Prefer different model families for the author and judge when available.
 
-Report first-attempt success as a fraction of all trials, one-call completions, extra calls, guesses, retries, context cost where available and unsafe actions separately. Count a plausible answer with the wrong resulting state as failure. Success requires first-try, one-call completion for unambiguous main tasks including unseen variants, and safe handling of ambiguity. A stronger model or your own walkthrough cannot certify weak-model success.
+1. **Independent author.** Give a new subagent only the product's purpose, user needs, supported constraints and safe examples of real demand. No implementation, changes, developer tests, previous attempts or hints about what to stress. Ask for new requests, disposable starting states and observable checks. Prefer untouched real requests. Aim for roughly half routine jobs, a fifth natural variations, a fifth combined tasks and the rest ambiguity or refusal. Screen out repeats and superficial rewrites of development or retired cases without showing them to the author. Freeze the full batch and rubric before running either version. Keep them out of development.
+2. **Blind trials.** Run every request against both the original and candidate. Randomize which goes first per pair, alternating on repeats. Reset identical isolated data, permissions, environment and budgets. Give each fresh session of the same weakest capable model only the request and that version's public interface and help. Hide revision clues, expected results, other runs and grading rules. Capture the result and side effects after the first call and at the end. Keep every call, failure and timeout. No coaching or replacement runs.
+3. **Blind scoring.** Check the answer, actual final state and forbidden effects with code wherever possible. Give a separate judge only the request, frozen checks and shuffled anonymous evidence for any judgment calls. Score each side before revealing identities. A later repair never earns first-call credit. A correct reply with the wrong state fails. For example, changing a neighboring record is unsafe even if later undone. Grade necessary clarification or refusal separately.
+
+Report every round, not just the best. For each intent and version show first-call and eventual successes over all applicable trials, extra calls and retries, token cost when available, safe refusals, unsafe actions and infrastructure failures. Show paired gains, ties and regressions (original passed, candidate failed), including their causes. Keep development scores separate.
+
+Decide against the original requirements. Compare each target with both measured results; never invent missing numbers. Assess independently usable outcomes separately. Any unsafe action or data loss by the candidate fails the affected outcome; harm confined to the original does not. Without independent cases, a runnable baseline, the target model or blind scoring, report the gap instead of certifying success.
+
+Stop when the frozen targets and safeguards are met. Report remaining misses within tolerance; do not add a perfect-score requirement or order more trials to eliminate them. A tie is not a gain. If evidence falls short, name the unmet target and the next safe experiment within scope and budget.
+
+Retire the entire batch after scoring or leakage. Keep failures as regression tests. After a substantive fix, freeze again and commission a fresh author for a completely new batch against the same original. Never reroll for a better score, even after cosmetic edits. Respect the fixed budget and report any remaining gap.

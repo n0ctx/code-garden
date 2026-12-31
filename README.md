@@ -26,6 +26,8 @@ Fifteen agent skills that improve a repository on their own. Each is a complete 
 
 Four skills test how much the product makes a newcomer figure out. A fresh weak model gets a goal, not a walkthrough. Use `polish` for a person using the interface, `agentify` for an agent calling tools, `devex` for a junior contributor and `verify` for a tester checking a claim. Compare first attempts before and after, including unfamiliar tasks. A model can expose confusing choices; it cannot tell you how people feel.
 
+For `agentify`, developer trials guide fixes but never count as final acceptance. After the candidate is frozen, a fresh agent writes unseen tasks and checks. The same weak model tries both versions in separate sessions, with blind scoring against actual outcomes. Report gains and regressions together. If a fix follows, retire the batch and compare on new tasks against the original.
+
 ## What counts as finished
 
 A question or review changes nothing. A specific request such as `/simplify remove the duplicate CSV reader` ends when that outcome is verified. A skill invoked alone runs across the repository. Adding a repository name or success target does not turn it into a one-fix task.
