@@ -16,6 +16,14 @@ const criteria = {
   secure: /protection/i, simplify: /net reduction/i, verify: /detect/i,
 };
 
+function explore(m, stop) {
+  const prompt = stop()?.reason;
+  assert.match(prompt, /different area and a different angle/);
+  const ticket = prompt.match(/Explore ([0-9a-f-]{36})/)[1];
+  m.exploration = { ticket, lastArea: 'import', lastAngle: 'latency', area: 'export', angle: 'recovery', proof: 'replay 2/2', result: 'no lost rows or material gap' };
+  return ticket;
+}
+
 for (const [skill, criterion] of Object.entries(criteria)) test(`${skill}: continue in scope, reconcile claims, accept residual limits`, t => {
   const { cli, hook, run, path, put } = sandbox(t);
   cli('install', 'claude');
@@ -42,6 +50,7 @@ for (const [skill, criterion] of Object.entries(criteria)) test(`${skill}: conti
   assert.match(stop().reason, /reconcile/i);
   unit.next = '';
   m.rounds.push('three');
+  explore(m, stop);
   assert.equal(stop(), null);
 });
 const command = 'node "$HOME/.code-garden/start.mjs" garden';
@@ -105,6 +114,48 @@ function mission(t) {
     } };
 }
 
+test('a first-pass verdict cannot skip exploration; new work invalidates old clearance', t => {
+  const { m, stop, outcome } = mission(t);
+  m.verdict = 'Achieved';
+  Object.assign(m.units[0], { status: 'verified', gap: '' });
+  const first = explore(m, stop);
+  m.verdict = '';
+  m.units.push({ ...m.units[0], name: 'export', proof: 'fixed row loss' });
+  m.rounds.push('removed duplicate writes');
+  const second = explore(m, stop);
+  assert.notEqual(first, second);
+  m.verdict = 'Achieved';
+  m.exploration.ticket = first;
+  assert.match(stop().reason, new RegExp(second));
+  m.exploration.ticket = second;
+  assert.equal(stop(), null);
+  assert.equal(outcome().reason, 'validated');
+});
+
+for (const [field, repeated] of [['area', ' IMPORT '], ['angle', 'Latency']]) {
+  test('repeating the previous ' + field + ' cannot clear a stop', t => {
+    const { m, stop, outcome } = mission(t);
+    const ticket = explore(m, stop);
+    const original = m.exploration[field];
+    m.exploration[field] = repeated;
+    assert.match(stop().reason, new RegExp(ticket));
+    m.exploration[field] = original;
+    assert.equal(stop(), null);
+    assert.equal(outcome().reason, 'validated');
+  });
+}
+
+test('blank verdict requests exploration, not an automatic close or a reviewer', t => {
+  const { m, stop, outcome } = mission(t);
+  m.verdict = '';
+  explore(m, stop);
+  m.verdict = 'Blocked';
+  m.exploration.proof = ' ';
+  assert.ok(stop());
+  assert.equal(stop(), null);
+  assert.equal(outcome().verdict, 'Partial');
+});
+
 test('a local unrun case prevents global Blocked, even with empty next', t => {
   const { m, stop } = mission(t);
   const local = { name: 'local', result: 'not run', gap: 'test still feasible', next: '', status: 'untested' };
@@ -114,6 +165,7 @@ test('a local unrun case prevents global Blocked, even with empty next', t => {
   local.proof = 'repro';
   assert.match(stop()?.reason ?? '', /failed/);
   Object.assign(local, { status: 'verified', result: 'recovered', proof: 'replay 1/1', gap: '' });
+  explore(m, stop);
   assert.equal(stop(), null);
 });
 
@@ -139,6 +191,7 @@ test('verdict follows all cells; unsupported exclusions and missing proof cannot
   m.units.push({ name: 'offline', status: 'exhausted', result: 'limit', gap: 'short by 2', next: '', proof: 'three trials' });
   assert.match(stop()?.reason ?? '', /Exhausted/);
   m.verdict = 'Exhausted';
+  explore(m, stop);
   assert.equal(stop(), null);
 });
 
@@ -150,6 +203,7 @@ test('a verified case needs evidence, and old-shaped entries cannot bypass check
   m.units[0].status = 'verified';
   assert.ok(stop());
   m.units[0].proof = 'replayed';
+  explore(m, stop);
   assert.equal(stop(), null);
 });
 
@@ -184,6 +238,7 @@ test('only applicable evidenced cases count, with one terminal receipt', t => {
   m.units.push({ ...m.units[0], status: 'verified' });
   assert.ok(stop());
   m.units[1].name = 'other';
+  explore(m, stop);
   assert.equal(stop(), null);
   assert.equal(outcome().verdict, 'Achieved');
   assert.equal(outcome().reason, 'validated');
@@ -207,6 +262,7 @@ test('a feasible step and a missing blocker proof both prevent closure', t => {
   row.proof = ' ';
   assert.ok(stop());
   row.proof = 'provider rejected sandbox';
+  explore(m, stop);
   assert.equal(stop(), null);
   assert.equal(outcome().verdict, 'Blocked');
 });
@@ -316,6 +372,8 @@ for (const name of ['claude', 'deepseek', 'codex', 'antigravity']) test(`${name}
       assert.match(stop().reason, /checkpoint/);
     }
     m.challenge = 'rechecked inventory';
+    put(path, m);
+    explore(m, stop);
     put(path, m);
     assert.equal(stop(), null);
   }

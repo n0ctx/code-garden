@@ -8,6 +8,6 @@ const id = process.argv[3] ?? randomUUID();
 if (!/^[0-9a-f-]{36}$/.test(id)) throw Error('Invalid mission ID');
 const ledger = file(id);
 writeFileSync(ledger, JSON.stringify({ skill, goal: '', initiative: '', baseline: '', units: [], rounds: [],
-  challenge: '', verdict: '', evidence: '' }, null, 2), { flag: 'wx', mode: 0o600 });
+  challenge: '', verdict: '', evidence: '', exploration: null }, null, 2), { flag: 'wx', mode: 0o600 });
 console.log(`code-garden:${id}\nLedger: ${ledger}`);
-console.log('One unit per material case: {name,status,proof,result,gap,limitations,next} (strings, stable unique name). untested/failed stay open. verified/na require proof and empty gap; blocked/exhausted require proof and a gap. Terminal rows have empty next. Keep measured rounds, goal, baseline, challenge, evidence and verdict. Brakes record Partial in the adjacent .stop.json.');
+console.log('One unit per material case: {name,status,proof,result,gap,limitations,next} (strings, stable unique name). untested/failed stay open. verified/na require proof and empty gap; blocked/exhausted require proof and a gap. Terminal rows have empty next. Keep measured rounds, goal, baseline, challenge and evidence. Leave verdict empty until the hook requests a fresh exploration; only close after that check finds no worthwhile in-scope work. Brakes record Partial in the adjacent .stop.json.');

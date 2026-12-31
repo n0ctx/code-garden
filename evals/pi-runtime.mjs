@@ -20,10 +20,14 @@ const server = createServer(async (req, res) => {
   if (requests.length >= 3 && process.env.GARDEN_TEST_CLOSE) {
     const ledger = JSON.stringify(messages.at(-1)).match(/Reopen (.+?\.json)\./)[1];
     const legacy = requests.length === 3;
+    const ticket = JSON.stringify(messages.at(-1)).match(/Explore ([0-9a-f-]{36})/)?.[1];
+    const found = requests.length >= 5;
     writeFileSync(ledger, JSON.stringify({ skill: 'garden', goal: 'fixture', baseline: '0',
       units: [{ name: 'fixture', status: 'verified', proof: 'fixture replay', result: '1', gap: legacy ? 'external caveat' : '',
-        limitations: legacy ? '' : 'external caveat outside target', next: '' }], rounds: ['0 → 1'],
-      challenge: 'replayed fixture', evidence: '1', verdict: 'Achieved' }));
+        limitations: legacy ? '' : 'external caveat outside target', next: '' }, ...(found ? [{ name: 'second path', status: 'verified', proof: 'retry', result: 'fixed', gap: '', next: '' }] : [])],
+      rounds: found ? ['0 → 1', 'fixed second path'] : ['0 → 1'],
+      exploration: requests.length === 6 ? { ticket, lastArea: 'second path', lastAngle: 'retry', area: 'storage', angle: 'restart', proof: 'reload', result: 'intact' } : null,
+      challenge: 'replayed fixture', evidence: '1', verdict: requests.length === 5 ? '' : 'Achieved' }));
   }
   const delta = first ? { role: 'assistant', tool_calls: [{ index: 0, id: 'call_1', type: 'function',
     function: { name: 'bash', arguments: JSON.stringify({ command }) } }] } : { role: 'assistant', content: 'Round complete.' };
@@ -46,9 +50,12 @@ try {
   writeFileSync(join(dir, 'models.json'), JSON.stringify({ providers: { fixture: { baseUrl,
     api: 'openai-completions', apiKey: 'dummy', models: [{ id: 'fixture', name: 'fixture' }] } } }));
   await run('pi', ['--no-session', '--model', 'fixture/fixture', '-p', 'Run the fixture']);
-  assert.equal(requests.length, 4, 'bounded reminders or evidence-backed close');
+  assert.equal(requests.length, process.env.GARDEN_TEST_CLOSE ? 6 : 4, 'bounded reminders or evidence-backed close');
   assert.match(JSON.stringify(requests[2].at(-1)), /Code Garden checkpoint: garden.*delegate/);
-  if (process.env.GARDEN_TEST_CLOSE) assert.match(JSON.stringify(requests[3].at(-1)), /Reconcile the verdict/);
+  if (process.env.GARDEN_TEST_CLOSE) {
+    assert.match(JSON.stringify(requests[3].at(-1)), /Reconcile the verdict/);
+    for (const i of [4, 5]) assert.match(JSON.stringify(requests[i].at(-1)), /Explore [0-9a-f-]{36}/);
+  }
   const missions = join(home, '.code-garden/missions');
   const receipt = readdirSync(missions).find(p => p.endsWith('.stop.json'));
   const { verdict, reason } = JSON.parse(readFileSync(join(missions, receipt)));

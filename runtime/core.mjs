@@ -77,6 +77,24 @@ function assess(m, state) {
   return { progress, open, invalid, missing, expected: complete ? expected : null };
 }
 
+// Bind a same-session exploration to one proposal. Reformatting JSON is not new work.
+function proposalKey(m) {
+  const { exploration, verdict, ...proposal } = m;
+  return hash(JSON.stringify(proposal, (_, value) => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value));
+}
+
+function cleared(check, ticket) {
+  if (check?.ticket !== ticket ||
+      ![check.lastArea, check.lastAngle, check.area, check.angle, check.proof, check.result].every(filled)) return false;
+  const key = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
+  return key(check.lastArea) !== key(check.area) && key(check.lastAngle) !== key(check.angle);
+}
+
+function explorePrompt(ticket, expected) {
+  return `Explore ${ticket}. Same agent, no reviewer. This is discovery, NOT review of your work. Exclude the last initiative, its paths, fixes, tests and perspective. Within the original topic choose a different area and a different angle. Investigate the strongest untouched user need or risk now with direct evidence. Rechecking your patch or varying its inputs does not count. If nothing untouched exists, prove that from the scope map instead of revisiting the patch. If worthwhile work remains, clear verdict and exploration, add it to units, do and verify it now, update rounds and leave verdict empty for another checkpoint. Otherwise change ONLY verdict to ${expected} and exploration to {ticket:"${ticket}",lastArea,lastAngle,area,angle,proof,result} (strings: excluded area and lens, new area and lens, evidence, why nothing material remains). Never expand scope or invent work.`;
+}
+
 export function launch(command) {
   const match = /^node\s+"?(?:\$HOME|%USERPROFILE%)[/\\]\.code-garden[/\\]start\.mjs"?\s+([a-z-]+)(?: ([0-9a-f-]{36}))?$/.exec(command?.trim?.() ?? '');
   if (match && skills.includes(match[1])) return { skill: match[1], id: match[2] };
@@ -113,11 +131,30 @@ export function handle(host, session, kind, data = {}) {
     end();
   };
   const { progress, open, invalid, missing, expected } = assess(m, state);
-  if (expected && expected === m.verdict) return finish(expected, 'validated');
+  const ready = expected && (m.verdict === '' || m.verdict === expected);
+  if (ready) {
+    const proposal = proposalKey(m);
+    if (state.proposal !== proposal || !state.ticket) {
+      state.proposal = proposal;
+      state.ticket = randomUUID();
+    } else {
+      if (m.verdict === expected && cleared(m.exploration, state.ticket)) {
+        return finish(expected, 'validated');
+      }
+    }
+  } else {
+    delete state.proposal;
+    delete state.ticket;
+  }
   if (Date.now() - state.time > 86400000) return finish('Partial', 'expired');
   if (state.attempts >= 12) return finish('Partial', 'budget');
   const seen = new Set(state.seen);
-  if (progress.some(key => !seen.has(key))) {
+  // Reaching a complete proposal earns one discovery turn, not unlimited prose retries.
+  const advanced = progress.some(key => !seen.has(key));
+  if (advanced) state.discoveryGranted = false;
+  const grant = ready && !state.discoveryGranted;
+  if (grant) state.discoveryGranted = true;
+  if (advanced || grant) {
     state.time = Date.now();
     state.stalled = 0;
     state.resumeGranted = false;
@@ -136,13 +173,13 @@ export function handle(host, session, kind, data = {}) {
   state.seen = [...new Set([...seen, ...progress])];
   state.attempts++;
   const context = `${prefix}${state.skill}. Respect user stops and limits. Reopen ${ledger}. Use the original scope and this skill’s success test.`;
-  state.reconciling = filled(m?.verdict) && !open;
+  state.reconciling = !ready && filled(m?.verdict) && !open;
   const issue = expected ? `Supported verdict: ${expected}.` :
     `Open (untested/failed): ${open}; missing prior names: ${missing}; incomplete or contradictory rows: ${invalid}. Keep stable names. Each unit needs status, proof, result, gap and next.`;
   const action = state.reconciling
     ? 'Reconcile the verdict using existing evidence. Check goal, baseline, rounds, challenge, evidence and all units. Keep only non-blocking caveats in limitations. If work remains, clear the verdict, record next and resume.'
     : `${focus[state.skill]} Continue the best feasible work even if another case is blocked. Clear premature verdicts. Recheck scope before stopping.`;
-  state.reason = `${context} ${issue} ${action}`;
+  state.reason = ready ? `${context} ${explorePrompt(state.ticket, expected)}` : `${context} ${issue} ${action}`;
   save(path, state);
   return state.reason;
 }
