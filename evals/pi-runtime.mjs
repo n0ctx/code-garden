@@ -36,7 +36,11 @@ const server = createServer(async (req, res) => {
       units: [{ name: 'fixture', status: 'verified', proof: 'fixture replay', result: '1', gap: legacy ? 'external caveat' : '',
         limitations: legacy ? '' : 'external caveat outside target', next: '' }, ...(found ? [{ name: 'second path', status: 'verified', proof: 'retry', result: 'fixed', gap: '', next: '' }] : [])],
       rounds: found ? ['0 → 1', 'fixed second path'] : ['0 → 1'],
-      exploration: requests.length === 6 ? { ticket, lastArea: 'second path', lastAngle: 'retry', area: 'storage', angle: 'restart', proof: 'reload', result: 'intact' } : null,
+      exploration: requests.length >= 6 ? { ticket, lastArea: 'second path', lastAngle: 'retry', directions: [
+        { area: 'storage', angle: 'restart', proof: 'reload', result: 'intact' },
+        ...(requests.length === 6 ? [] : [{ area: 'export', angle: 'encoding', proof: 'Unicode round trip', result: 'matched' }]),
+        { area: 'access', angle: 'ownership', skip: 'single-user fixture with no accounts' },
+      ] } : null,
       challenge: 'replayed fixture', evidence: '1', verdict: requests.length === 5 ? '' : 'Achieved' }));
   }
   const delta = first ? { role: 'assistant', tool_calls: [{ index: 0, id: 'call_1', type: 'function',
@@ -84,11 +88,11 @@ try {
     assert.equal(JSON.parse(readFileSync(join(receipts, stop))).reason, rpc === 'human' ? 'new-input' : 'stalled');
     console.log('Pi RPC:', rpc, requests.length, 'requests');
   } else {
-    assert.equal(requests.length, process.env.GARDEN_TEST_CLOSE ? 6 : 4, 'bounded reminders or evidence-backed close');
+    assert.equal(requests.length, process.env.GARDEN_TEST_CLOSE ? 7 : 4, 'bounded reminders or evidence-backed close');
     assert.match(JSON.stringify(requests[2].at(-1)), /Code Garden checkpoint: garden.*delegate/);
     if (process.env.GARDEN_TEST_CLOSE) {
       assert.match(JSON.stringify(requests[3].at(-1)), /Reconcile the verdict/);
-      for (const i of [4, 5]) assert.match(JSON.stringify(requests[i].at(-1)), /Explore [0-9a-f-]{36}/);
+      for (const i of [4, 5, 6]) assert.match(JSON.stringify(requests[i].at(-1)), /Explore [0-9a-f-]{36}/);
     }
     const missions = join(home, '.code-garden/missions');
     const receipt = readdirSync(missions).find(p => p.endsWith('.stop.json'));

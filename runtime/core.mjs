@@ -84,15 +84,47 @@ function proposalKey(m) {
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value));
 }
 
-function cleared(check, ticket) {
-  if (check?.ticket !== ticket ||
-      ![check.lastArea, check.lastAngle, check.area, check.angle, check.proof, check.result].every(filled)) return false;
-  const key = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
-  return key(check.lastArea) !== key(check.area) && key(check.lastAngle) !== key(check.angle);
+const minDirections = 3;
+const minChecks = 2;
+const key = s => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ');
+
+// Keep only fingerprints, never ledger prose. An interrupted discovery can
+// report just the directions already investigated before it found work.
+function retireDiscovery(state, check) {
+  if (!state.ticket || check?.ticket !== state.ticket || !Array.isArray(check.directions)) return;
+  const used = new Set(state.retired ?? []);
+  for (const row of check.directions) {
+    if (filled(row?.proof)) used.add(hash(key(row.proof)));
+    if (filled(row?.area) && filled(row.angle)) used.add(hash(JSON.stringify([key(row.area), key(row.angle)])));
+  }
+  state.retired = [...used];
+}
+
+function cleared(check, ticket, retired) {
+  if (check?.ticket !== ticket || !filled(check.lastArea) || !filled(check.lastAngle) ||
+      !Array.isArray(check.directions) || check.directions.length < minDirections) return false;
+  const areas = new Set([key(check.lastArea)]);
+  const angles = new Set([key(check.lastAngle)]);
+  const used = new Set(retired);
+  const proofs = new Set();
+  for (const [rank, row] of check.directions.entries()) {
+    if (!filled(row?.area) || !filled(row.angle)) return false;
+    const area = key(row.area), angle = key(row.angle);
+    if (areas.has(area) || angles.has(angle) || used.has(hash(JSON.stringify([area, angle])))) return false;
+    areas.add(area);
+    angles.add(angle);
+    if (filled(row.skip)) {
+      if (rank < minChecks || filled(row.proof) || filled(row.result)) return false;
+      continue;
+    }
+    if (!filled(row.proof) || !filled(row.result) || proofs.has(key(row.proof)) || used.has(hash(key(row.proof)))) return false;
+    proofs.add(key(row.proof));
+  }
+  return true;
 }
 
 function explorePrompt(ticket, expected) {
-  return `Explore ${ticket}. Same agent, no reviewer. This is discovery, NOT review of your work. Exclude the last initiative, its paths, fixes, tests and perspective. Within the original topic choose a different area and a different angle. Investigate the strongest untouched user need or risk now with direct evidence. Rechecking your patch or varying its inputs does not count. If nothing untouched exists, prove that from the scope map instead of revisiting the patch. If worthwhile work remains, clear verdict and exploration, add it to units, do and verify it now, update rounds and leave verdict empty for another checkpoint. Otherwise change ONLY verdict to ${expected} and exploration to {ticket:"${ticket}",lastArea,lastAngle,area,angle,proof,result} (strings: excluded area and lens, new area and lens, evidence, why nothing material remains). Never expand scope or invent work.`;
+  return `Explore ${ticket}. Same agent, no reviewer. Exclude the last initiative, its paths, tests and perspective. Rank at least ${minDirections} distinct in-topic directions by current impact and risk. Each needs a different area AND angle. Run fresh independent checks on at least the top ${minChecks}, plus any other material lead. One scenario, input variants or reuse of earlier rounds' directions or proof cannot close. Record exploration as {ticket:"${ticket}",lastArea,lastAngle,directions:[...]} with ranked rows {area,angle,proof,result} for distinct checks and observations. If you find worthwhile work, keep the rows tested so far, clear verdict, add the work to units, do and verify it now, update rounds and leave verdict empty for a fresh round. Otherwise change ONLY exploration and verdict (to ${expected}). For lower-ranked immaterial leads only, use {area,angle,skip} explaining why. Use nonempty strings. If scope cannot support this breadth, report the exact shortfall; never fabricate evidence or expand scope.`;
 }
 
 export function launch(command) {
@@ -140,13 +172,14 @@ export function handle(host, session, kind, data = {}) {
   const m = read(ledger);
   const { progress, open, invalid, missing, expected } = assess(m, state);
   const ready = expected && (m.verdict === '' || m.verdict === expected);
+  const proposal = ready ? proposalKey(m) : undefined;
+  if (state.proposal !== proposal) retireDiscovery(state, m?.exploration);
   if (ready) {
-    const proposal = proposalKey(m);
     if (state.proposal !== proposal || !state.ticket) {
       state.proposal = proposal;
       state.ticket = randomUUID();
     } else {
-      if (m.verdict === expected && cleared(m.exploration, state.ticket)) {
+      if (m.verdict === expected && cleared(m.exploration, state.ticket, state.retired)) {
         return finish(expected, 'validated');
       }
     }

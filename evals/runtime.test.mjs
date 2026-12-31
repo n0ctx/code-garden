@@ -18,9 +18,13 @@ const criteria = {
 
 function explore(m, stop) {
   const prompt = stop()?.reason;
-  assert.match(prompt, /different area and a different angle/);
+  assert.match(prompt, /at least 3 distinct/i);
   const ticket = prompt.match(/Explore ([0-9a-f-]{36})/)[1];
-  m.exploration = { ticket, lastArea: 'import', lastAngle: 'latency', area: 'export', angle: 'recovery', proof: 'replay 2/2', result: 'no lost rows or material gap' };
+  m.exploration = { ticket, lastArea: 'import', lastAngle: 'latency', directions: [
+    { area: 'export', angle: 'recovery', proof: 'replay 2/2', result: 'no lost rows' },
+    { area: 'search', angle: 'isolation', proof: 'cross-account query', result: 'no disclosure' },
+    { area: 'settings', angle: 'migration', skip: 'no historical format per release manifests' },
+  ] };
   return ticket;
 }
 
@@ -114,6 +118,32 @@ function mission(t) {
     } };
 }
 
+function freshDiscovery(ticket) {
+  return { ticket, lastArea: 'export', lastAngle: 'recovery', directions: [
+    { area: 'backup', angle: 'integrity', proof: 'restore and compare', result: 'identical' },
+    { area: 'index', angle: 'concurrency', proof: 'two writers', result: 'both changes visible' },
+    { area: 'share', angle: 'expiry', skip: 'no shared links supported' },
+  ] };
+}
+
+for (const field of ['pair', 'proof']) test('a fresh ticket cannot recycle a prior ' + field, t => {
+  const { m, stop, outcome } = mission(t);
+  explore(m, stop);
+  const previous = m.exploration.directions[1];
+  m.verdict = '';
+  m.units.push({ name: 'export', status: 'verified', proof: 'replay', result: 'fixed', next: '', gap: '' });
+  m.rounds.push('new export fix');
+  const ticket = explore(m, stop);
+  m.verdict = 'Blocked';
+  m.exploration = freshDiscovery(ticket);
+  Object.assign(m.exploration.directions[0], field === 'proof'
+    ? { proof: previous.proof } : { area: previous.area, angle: previous.angle });
+  assert.match(stop()?.reason ?? '', new RegExp(ticket));
+  m.exploration = freshDiscovery(ticket);
+  assert.equal(stop(), null);
+  assert.equal(outcome().reason, 'validated');
+});
+
 test('a first-pass verdict cannot skip exploration; new work invalidates old clearance', t => {
   const { m, stop, outcome } = mission(t);
   m.verdict = 'Achieved';
@@ -127,7 +157,7 @@ test('a first-pass verdict cannot skip exploration; new work invalidates old cle
   m.verdict = 'Achieved';
   m.exploration.ticket = first;
   assert.match(stop().reason, new RegExp(second));
-  m.exploration.ticket = second;
+  m.exploration = freshDiscovery(second);
   assert.equal(stop(), null);
   assert.equal(outcome().reason, 'validated');
 });
@@ -136,21 +166,52 @@ for (const [field, repeated] of [['area', ' IMPORT '], ['angle', 'Latency']]) {
   test('repeating the previous ' + field + ' cannot clear a stop', t => {
     const { m, stop, outcome } = mission(t);
     const ticket = explore(m, stop);
-    const original = m.exploration[field];
-    m.exploration[field] = repeated;
+    const row = m.exploration.directions[0];
+    const original = row[field];
+    row[field] = repeated;
     assert.match(stop().reason, new RegExp(ticket));
-    m.exploration[field] = original;
+    row[field] = original;
     assert.equal(stop(), null);
     assert.equal(outcome().reason, 'validated');
   });
 }
+
+test('the old single-scenario clearance cannot close a mission', t => {
+  const { m, stop, outcome } = mission(t);
+  const ticket = stop().reason.match(/Explore ([0-9a-f-]{36})/)[1];
+  m.exploration = { ticket, lastArea: 'plan', lastAngle: 'syntax', area: 'memory', angle: 'offline sync', proof: 'two replicas', result: 'converged' };
+  assert.match(stop()?.reason ?? '', new RegExp(ticket));
+  assert.equal(stop(), null);
+  assert.equal(outcome().verdict, 'Partial');
+});
+
+for (const [label, weaken] of Object.entries({
+  'two candidates only': rows => rows.pop(),
+  'only one test': rows => { rows[1] = { area: 'search', angle: 'isolation', skip: 'low value' }; },
+  'duplicate area': rows => { rows[1].area = ' EXPORT '; },
+  'duplicate angle': rows => { rows[1].angle = 'Recovery'; },
+  'copied proof': rows => { rows[1].proof = 'replay   2/2'; },
+  'missing result': rows => { rows[1].result = ''; },
+  'unexplained deferral': rows => { delete rows[2].skip; },
+  'ambiguous test': rows => { rows[0].skip = 'not run'; },
+  'malformed row': rows => { rows[1] = null; },
+})) test('exploration rejects ' + label + ' and accepts a corrected record', t => {
+  const { m, stop, outcome } = mission(t);
+  const ticket = explore(m, stop);
+  const valid = structuredClone(m.exploration);
+  weaken(m.exploration.directions);
+  assert.match(stop()?.reason ?? '', new RegExp(ticket));
+  m.exploration = valid;
+  assert.equal(stop(), null);
+  assert.equal(outcome().reason, 'validated');
+});
 
 test('blank verdict requests exploration, not an automatic close or a reviewer', t => {
   const { m, stop, outcome } = mission(t);
   m.verdict = '';
   explore(m, stop);
   m.verdict = 'Blocked';
-  m.exploration.proof = ' ';
+  m.exploration.directions[0].proof = ' ';
   assert.ok(stop());
   assert.equal(stop(), null);
   assert.equal(outcome().verdict, 'Partial');
