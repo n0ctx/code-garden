@@ -1,6 +1,6 @@
 {
   "name": "code-garden",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "description": "Self-contained missions that improve a repository on their own: invoke one by name and it finds, makes, and proves the improvement",
   "author": {
     "name": "n0ctx",
